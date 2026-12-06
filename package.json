@@ -1,0 +1,46 @@
+{
+  "name": "repmetrics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@10.9.9",
+  "engines": {
+    "node": ">=22.23.5 <23"
+  },
+  "workspaces": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace @repmetrics/shared",
+    "build": "npm run build:shared && npm run build --workspace @repmetrics/server && npm run build --workspace @repmetrics/client",
+    "dev:client": "npm run dev --workspace @repmetrics/client",
+    "dev:server": "npm run dev --workspace @repmetrics/server",
+    "db:init": "npm run db:init --workspace @repmetrics/server",
+    "preseed:exercises": "npm run build:shared",
+    "seed:exercises": "npm run seed:exercises --workspace @repmetrics/server",
+    "start": "npm run start --workspace @repmetrics/server",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pretypecheck": "npm run build:shared",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "pretest": "npm run build:shared",
+    "test": "vitest run",
+    "pretest:e2e": "npm run build:shared",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

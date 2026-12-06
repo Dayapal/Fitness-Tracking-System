@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-selected: var(--selected);
+  --color-error: var(--error);
+}
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f7, #09090b);
+  --surface: light-dark(#ffffff, #111113);
+  --card: light-dark(#ffffff, #18181b);
+  --ink: light-dark(#18181b, #fafafa);
+  --muted: light-dark(#52525b, #a1a1aa);
+  --border: light-dark(#d4d4d8, #27272a);
+  --control: #71717a;
+  --accent: light-dark(#365f13, #a3e635);
+  --on-accent: light-dark(#ffffff, #111113);
+  --selected: light-dark(#eaf1e4, #26331b);
+  --error: light-dark(#9f1239, #fda4af);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  [data-slot="sheet-content"] {
+    animation: sheet-in 180ms ease-out;
+  }
+  [data-slot="sheet-overlay"] {
+    animation: overlay-in 180ms ease-out;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

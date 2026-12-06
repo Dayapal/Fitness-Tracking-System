@@ -1,0 +1,2557 @@
+openapi: 3.1.1
+info:
+  title: RepMetrics API
+  version: 0.1.0
+  description: >-
+    The browser and API share one origin and API responses grant no cross-origin access.
+    With authentication configured, foreign origins and cross-site Fetch Metadata are rejected on
+    writes and preflights. Direct bearer clients can omit Origin for bearer-only routes.
+    JSON bodies use identity encoding and are limited to 64 KiB, or 96 KiB for workout updates.
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      operationId: getLiveness
+      summary: Check API liveness
+      responses:
+        "200":
+          $ref: "#/components/responses/Healthy"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: Check MongoDB readiness
+      responses:
+        "200":
+          $ref: "#/components/responses/Healthy"
+        "503":
+          $ref: "#/components/responses/DatabaseUnavailable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /auth/register:
+    post:
+      operationId: register
+      summary: Create an account and start a session
+      parameters:
+        - $ref: "#/components/parameters/BrowserOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+      responses:
+        "201":
+          $ref: "#/components/responses/AuthSession"
+        "403":
+          $ref: "#/components/responses/OriginDenied"
+        "409":
+          $ref: "#/components/responses/AuthConflict"
+        "422":
+          $ref: "#/components/responses/AuthValidation"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+        default:
+          $ref: "#/components/responses/AuthError"
+  /auth/login:
+    post:
+      operationId: login
+      summary: Start a session for an existing account
+      description: Login is limited to 10 requests per client IP and 12 unsuccessful attempts per normalized email per 15 minutes per process.
+      parameters:
+        - $ref: "#/components/parameters/BrowserOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          $ref: "#/components/responses/AuthSession"
+        "401":
+          $ref: "#/components/responses/AuthDenied"
+        "403":
+          $ref: "#/components/responses/OriginDenied"
+        "422":
+          $ref: "#/components/responses/AuthValidation"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+        default:
+          $ref: "#/components/responses/AuthError"
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Rotate the session refresh token
+      parameters:
+        - $ref: "#/components/parameters/BrowserOrigin"
+      security:
+        - SecureRefreshCookie: []
+        - LocalRefreshCookie: []
+      responses:
+        "200":
+          $ref: "#/components/responses/AuthSession"
+        "401":
+          $ref: "#/components/responses/AuthDenied"
+        "403":
+          $ref: "#/components/responses/OriginDenied"
+        "409":
+          $ref: "#/components/responses/AuthConflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+        default:
+          $ref: "#/components/responses/AuthError"
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke the current session and clear the refresh cookie
+      description: Limited to 60 requests per client IP per minute.
+      parameters:
+        - $ref: "#/components/parameters/BrowserOrigin"
+      security:
+        - SecureRefreshCookie: []
+        - LocalRefreshCookie: []
+        - {}
+      responses:
+        "204":
+          description: Signed out, or no active session was available to revoke.
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/RefreshCookie"
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+        "403":
+          $ref: "#/components/responses/OriginDenied"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+        default:
+          $ref: "#/components/responses/AuthError"
+  /auth/password/forgot:
+    post:
+      operationId: requestPasswordReset
+      summary: Request a recovery link from the configured sender
+      parameters:
+        - $ref: "#/components/parameters/BrowserOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        "202":
+          description: The request was accepted regardless of whether the account exists.
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          description: Authentication or password recovery is unavailable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        default:
+          $ref: "#/components/responses/AuthError"
+  /auth/password/reset:
+    post:
+      operationId: resetPassword
+      summary: Use a recovery token and revoke sessions
+      parameters:
+        - $ref: "#/components/parameters/BrowserOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties:
+                token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+                password: { $ref: "#/components/schemas/NewPassword" }
+      responses:
+        "204":
+          $ref: "#/components/responses/PasswordUpdated"
+        "422":
+          description: Invalid request or invalid, expired, or consumed token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          description: Authentication or password recovery is unavailable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        default:
+          $ref: "#/components/responses/AuthError"
+  /users/me:
+    get:
+      operationId: getCurrentUser
+      summary: Read the authenticated account
+      security:
+        - AccessToken: []
+      responses:
+        "200":
+          description: Profile and preferences for the access token owner.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: "#/components/schemas/User"
+        "401":
+          description: Missing, expired, or invalid access token or session.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+                const: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+        default:
+          $ref: "#/components/responses/AuthError"
+    patch:
+      operationId: updateCurrentUser
+      summary: Update the display name or preferences, or complete onboarding
+      security:
+        - AccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/PreferencesInput"
+                - type: object
+                  additionalProperties: false
+                  required: [displayName]
+                  properties:
+                    displayName: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        "200":
+          description: Updated user DTO. Repeated completion returns the current account without changing its preferences or completion time.
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/AuthDenied"
+        "422":
+          $ref: "#/components/responses/AuthValidation"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
+        default:
+          $ref: "#/components/responses/AuthError"
+    delete:
+      operationId: startAccountDeletion
+      summary: Confirm the current password and queue permanent deletion
+      security: [{ AccessToken: [] }]
+      parameters:
+        - $ref: "#/components/parameters/BrowserOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { $ref: "#/components/schemas/CurrentPassword" }
+      responses:
+        "202":
+          description: Account access was revoked and data cleanup is pending.
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/RefreshCookie" }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    required: [status]
+                    additionalProperties: false
+                    properties:
+                      status: { const: deleting }
+        "401":
+          $ref: "#/components/responses/AuthDenied"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/AuthError"
+  /users/me/password:
+    post:
+      operationId: changePassword
+      summary: Change the authenticated account's password and revoke its sessions
+      security: [{ AccessToken: [] }]
+      parameters:
+        - $ref: "#/components/parameters/BrowserOrigin"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currentPassword, password]
+              properties:
+                currentPassword: { $ref: "#/components/schemas/CurrentPassword" }
+                password: { $ref: "#/components/schemas/NewPassword" }
+      responses:
+        "204":
+          $ref: "#/components/responses/PasswordUpdated"
+        "401":
+          $ref: "#/components/responses/AuthDenied"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/AuthError"
+  /users/me/export:
+    get:
+      operationId: exportAccount
+      summary: Download a snapshot of the authenticated account's data
+      security: [{ AccessToken: [] }]
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema: { enum: [csv, json] }
+      responses:
+        "200":
+          description: Attachment in the requested format.
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            text/csv:
+              schema:
+                type: string
+                description: UTF-8 CSV with completed workout set rows and canonical grams and seconds.
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountExport" }
+        "401":
+          $ref: "#/components/responses/AuthDenied"
+        default:
+          $ref: "#/components/responses/AuthError"
+  /exercises:
+    get:
+      operationId: listExercises
+      summary: Search the shared and signed-in account's exercise library
+      security:
+        - AccessToken: []
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 80 } }
+        - name: muscle
+          in: query
+          description: Match primary or secondary muscle.
+          schema: { $ref: "#/components/schemas/ExerciseMuscle" }
+        - name: equipment
+          in: query
+          schema: { $ref: "#/components/schemas/ExerciseEquipment" }
+        - { name: category, in: query, schema: { enum: [compound, isolation, stability] } }
+        - { name: difficulty, in: query, schema: { enum: [beginner, intermediate, advanced] } }
+        - {
+            name: measurementType,
+            in: query,
+            schema: { enum: [weighted, bodyweight, assisted, timed] },
+          }
+        - { name: scope, in: query, schema: { enum: [all, catalog, custom], default: all } }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 1024 } }
+      responses:
+        "200":
+          description: Exercises ordered by normalized name and ID, with an optional next cursor.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseListResponse"
+        "400":
+          description: Invalid or incompatible cursor.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        default: { $ref: "#/components/responses/AuthError" }
+    post:
+      operationId: createExercise
+      summary: Create a private custom exercise
+      security:
+        - AccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExerciseInput" }
+      responses:
+        "201":
+          description: Created custom exercise.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExerciseResponse" }
+        "409":
+          description: The active custom exercise name is already used on this account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /exercises/{exerciseId}:
+    parameters:
+      - name: exerciseId
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+    get:
+      operationId: getExercise
+      summary: Read an active exercise from the shared or personal catalog
+      security:
+        - AccessToken: []
+      responses:
+        "200": { $ref: "#/components/responses/ExerciseFound" }
+        "404": { $ref: "#/components/responses/ExerciseNotFound" }
+        default: { $ref: "#/components/responses/AuthError" }
+    patch:
+      operationId: updateExercise
+      summary: Update the signed-in account's custom exercise
+      security:
+        - AccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/ExerciseFields"
+              minProperties: 1
+              unevaluatedProperties: false
+      responses:
+        "200": { $ref: "#/components/responses/ExerciseFound" }
+        "403": { $ref: "#/components/responses/ExerciseReadOnly" }
+        "404": { $ref: "#/components/responses/ExerciseNotFound" }
+        "409":
+          description: Duplicate active name, concurrent exercise edit, or measurement type locked by prior workout use.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        default: { $ref: "#/components/responses/AuthError" }
+    delete:
+      operationId: archiveExercise
+      summary: Archive the signed-in account's custom exercise
+      security:
+        - AccessToken: []
+      responses:
+        "204": { description: Exercise removed from the active library. }
+        "403": { $ref: "#/components/responses/ExerciseReadOnly" }
+        "404": { $ref: "#/components/responses/ExerciseNotFound" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /workouts:
+    get:
+      operationId: listWorkoutHistory
+      summary: List the account's completed workouts
+      security: [{ AccessToken: [] }]
+      parameters:
+        - name: q
+          in: query
+          description: Literal case-insensitive substring of the workout title or a logged exercise name.
+          schema: { type: string, maxLength: 120 }
+        - name: exerciseId
+          in: query
+          schema: { $ref: "#/components/schemas/WorkoutObjectId" }
+        - name: from
+          in: query
+          description: Inclusive calendar date in the selected time zone.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Exclusive calendar date in the selected time zone.
+          schema: { type: string, format: date }
+        - name: timezone
+          in: query
+          description: IANA time zone. Defaults to the account preference.
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [newest, oldest], default: newest }
+        - $ref: "#/components/parameters/WorkoutLimit"
+        - $ref: "#/components/parameters/WorkoutCursor"
+      responses:
+        "200":
+          description: Paginated completed history.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkoutHistoryResponse" }
+        default: { $ref: "#/components/responses/AuthError" }
+    post:
+      operationId: createWorkoutDraft
+      summary: Open the account's active draft
+      security: [{ AccessToken: [] }]
+      parameters:
+        - $ref: "#/components/parameters/WorkoutIdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title: { $ref: "#/components/schemas/WorkoutTitle" }
+      responses:
+        "201": { $ref: "#/components/responses/WorkoutCreated" }
+        "409": { $ref: "#/components/responses/WorkoutConflict" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /workouts/active:
+    get:
+      operationId: getActiveWorkout
+      summary: Read the account's active draft
+      security: [{ AccessToken: [] }]
+      responses:
+        "200":
+          description: Active draft or null data.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: "#/components/schemas/Workout"
+                      - type: "null"
+        default: { $ref: "#/components/responses/AuthError" }
+  /workouts/{workoutId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkoutId"
+    get:
+      operationId: getWorkout
+      summary: Read an owned workout with its ordered sets
+      security: [{ AccessToken: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/WorkoutFound" }
+        "404": { $ref: "#/components/responses/WorkoutNotFound" }
+        default: { $ref: "#/components/responses/AuthError" }
+    patch:
+      operationId: updateWorkout
+      summary: Update the current revision of a draft or completed workout
+      security: [{ AccessToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkoutPatch" }
+      responses:
+        "200": { $ref: "#/components/responses/WorkoutFound" }
+        "404": { $ref: "#/components/responses/WorkoutNotFound" }
+        "409": { $ref: "#/components/responses/WorkoutConflict" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+    delete:
+      operationId: deleteWorkout
+      summary: Remove an owned workout at its current revision
+      security: [{ AccessToken: [] }]
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted nonnegative decimal workout revision.
+          schema: { type: string, pattern: '^"[0-9]+"$' }
+      responses:
+        "204": { description: Workout removed. }
+        "404": { $ref: "#/components/responses/WorkoutNotFound" }
+        "409": { $ref: "#/components/responses/WorkoutConflict" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /workouts/{workoutId}/complete:
+    parameters:
+      - $ref: "#/components/parameters/WorkoutId"
+      - $ref: "#/components/parameters/WorkoutIdempotencyKey"
+    post:
+      operationId: completeWorkout
+      summary: Finish a draft containing at least one completed set
+      security: [{ AccessToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision]
+              properties:
+                revision: { $ref: "#/components/schemas/WorkoutRevision" }
+      responses:
+        "200": { $ref: "#/components/responses/WorkoutFound" }
+        "404": { $ref: "#/components/responses/WorkoutNotFound" }
+        "409": { $ref: "#/components/responses/WorkoutConflict" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /workouts/{workoutId}/duplicate:
+    parameters:
+      - $ref: "#/components/parameters/WorkoutId"
+      - $ref: "#/components/parameters/WorkoutIdempotencyKey"
+    post:
+      operationId: duplicateWorkout
+      summary: Start a draft with set targets from a completed workout
+      description: Generates new IDs and current exercise snapshots. Clears notes, RPE, and set completion.
+      security: [{ AccessToken: [] }]
+      responses:
+        "201": { $ref: "#/components/responses/WorkoutCreated" }
+        "404": { $ref: "#/components/responses/WorkoutNotFound" }
+        "409": { $ref: "#/components/responses/WorkoutConflict" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /exercises/{exerciseId}/performance:
+    get:
+      operationId: getExercisePerformance
+      summary: List completed sets for the exercise in the account's completed history
+      security: [{ AccessToken: [] }]
+      parameters:
+        - name: exerciseId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/WorkoutObjectId" }
+        - $ref: "#/components/parameters/WorkoutLimit"
+        - $ref: "#/components/parameters/WorkoutCursor"
+      responses:
+        "200":
+          description: Paginated workouts containing performance for this exercise.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExercisePerformanceResponse" }
+        "404": { $ref: "#/components/responses/ExerciseNotFound" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      summary: Summarize workouts and compare local calendar periods
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AnalyticsFrom" }
+        - { $ref: "#/components/parameters/AnalyticsTo" }
+        - { $ref: "#/components/parameters/AnalyticsTimezone" }
+        - {
+            name: "bucket",
+            in: "query",
+            schema: { type: "string", enum: ["week", "month"], default: "week" },
+          }
+      responses:
+        "200":
+          description: Analytics derived from the signed-in account's completed training.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsOverview"
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /analytics/activity:
+    get:
+      operationId: getAnalyticsActivity
+      summary: List the daily activity and measurements in a local calendar range
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AnalyticsFrom" }
+        - { $ref: "#/components/parameters/AnalyticsTo" }
+        - { $ref: "#/components/parameters/AnalyticsTimezone" }
+      responses:
+        "200":
+          description: Analytics derived from the signed-in account's completed training.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsActivity"
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /analytics/strength:
+    get:
+      operationId: getAnalyticsStrength
+      summary: List daily weighted strength and estimated one-rep maximum for an exercise
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AnalyticsFrom" }
+        - { $ref: "#/components/parameters/AnalyticsTo" }
+        - { $ref: "#/components/parameters/AnalyticsTimezone" }
+        - {
+            name: "exerciseId",
+            in: "query",
+            required: true,
+            schema: { $ref: "#/components/schemas/WorkoutObjectId" },
+          }
+      responses:
+        "200":
+          description: Analytics derived from the signed-in account's completed training.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsStrength"
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /analytics/muscles:
+    get:
+      operationId: getAnalyticsMuscles
+      summary: Report weighted volume allocation and muscle frequency
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AnalyticsFrom" }
+        - { $ref: "#/components/parameters/AnalyticsTo" }
+        - { $ref: "#/components/parameters/AnalyticsTimezone" }
+        - { name: "muscle", in: "query", schema: { $ref: "#/components/schemas/ExerciseMuscle" } }
+      responses:
+        "200":
+          description: Analytics derived from the signed-in account's completed training.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsMuscles"
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /records:
+    get:
+      operationId: getCurrentRecords
+      summary: List the best recorded performances from completed training
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AnalyticsExercise" }
+        - { $ref: "#/components/parameters/AnalyticsKind" }
+        - { $ref: "#/components/parameters/WorkoutLimit" }
+        - { $ref: "#/components/parameters/WorkoutCursor" }
+      responses:
+        "200":
+          description: Analytics derived from the signed-in account's completed training.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsRecords"
+        "400": { $ref: "#/components/responses/AnalyticsCursorError" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /records/timeline:
+    get:
+      operationId: getRecordTimeline
+      summary: List new personal records from completed training in a local calendar range
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AnalyticsFrom" }
+        - { $ref: "#/components/parameters/AnalyticsTo" }
+        - { $ref: "#/components/parameters/AnalyticsTimezone" }
+        - { $ref: "#/components/parameters/AnalyticsExercise" }
+        - { $ref: "#/components/parameters/AnalyticsKind" }
+        - { $ref: "#/components/parameters/WorkoutLimit" }
+        - { $ref: "#/components/parameters/WorkoutCursor" }
+      responses:
+        "200":
+          description: Analytics derived from the signed-in account's completed training.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsRecords"
+        "400": { $ref: "#/components/responses/AnalyticsCursorError" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /templates:
+    get:
+      operationId: listTemplates
+      summary: List owned templates by normalized name and ID
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/WorkoutLimit" }
+        - { $ref: "#/components/parameters/WorkoutCursor" }
+        - {
+            name: "q",
+            in: "query",
+            schema: { type: "string", maxLength: 120 },
+            description: "Literal name substring.",
+          }
+        - {
+            name: "folder",
+            in: "query",
+            schema: { type: "string", maxLength: 60 },
+            description: "Exact normalized folder.",
+          }
+      responses:
+        "200":
+          description: Successful planning request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningTemplatesResponse" }
+        default: { $ref: "#/components/responses/AuthError" }
+    post:
+      operationId: createTemplate
+      summary: Create a routine or copy a curated starter
+      security: [{ AccessToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanningTemplateCreate" }
+      responses:
+        "201":
+          description: Successful planning request.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningTemplateResponse" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /templates/starters:
+    get:
+      operationId: listTemplateStarters
+      summary: List the curated starters and catalog availability
+      security: [{ AccessToken: [] }]
+      responses:
+        "200":
+          description: Successful planning request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningStartersResponse" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /templates/{templateId}:
+    get:
+      operationId: getTemplate
+      summary: Read an owned template and live exercise availability
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      responses:
+        "200":
+          description: Successful planning request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningTemplateResponse" }
+        "404": { $ref: "#/components/responses/PlanningNotFound" }
+        default: { $ref: "#/components/responses/AuthError" }
+    patch:
+      operationId: updateTemplate
+      summary: Update a template at the expected revision
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanningTemplatePatch" }
+      responses:
+        "200":
+          description: Successful planning request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningTemplateResponse" }
+        "404": { $ref: "#/components/responses/PlanningNotFound" }
+        "409": { $ref: "#/components/responses/PlanningConflict" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+    delete:
+      operationId: deleteTemplate
+      summary: Delete a template at the expected revision
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+        - {
+            name: "If-Match",
+            in: "header",
+            schema: { type: "string", pattern: '^"[0-9]+"$' },
+            description: "Quoted template revision.",
+            required: true,
+          }
+      responses:
+        "204":
+          description: Owned resource deleted.
+        "404": { $ref: "#/components/responses/PlanningNotFound" }
+        "409": { $ref: "#/components/responses/PlanningConflict" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /templates/{templateId}/start:
+    post:
+      operationId: startTemplateWorkout
+      summary: Start an incomplete workout from an owned template
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateId" }
+        - { $ref: "#/components/parameters/WorkoutIdempotencyKey" }
+      responses:
+        "201":
+          description: Successful planning request.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkoutResponse" }
+        "404": { $ref: "#/components/responses/PlanningNotFound" }
+        "409": { $ref: "#/components/responses/PlanningConflict" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /goals:
+    get:
+      operationId: listGoals
+      summary: List goals with computed progress
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/WorkoutLimit" }
+        - { $ref: "#/components/parameters/WorkoutCursor" }
+        - {
+            name: "status",
+            in: "query",
+            schema: { type: "string", enum: ["active", "achieved", "expired", "archived"] },
+          }
+      responses:
+        "200":
+          description: Successful planning request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningGoalsResponse" }
+        default: { $ref: "#/components/responses/AuthError" }
+    post:
+      operationId: createGoal
+      summary: Create a goal with a captured account time zone
+      security: [{ AccessToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanningGoalCreate" }
+      responses:
+        "201":
+          description: Successful planning request.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningGoalResponse" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /goals/{goalId}:
+    get:
+      operationId: getGoal
+      summary: Read an owned goal and progress
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/GoalId" }
+      responses:
+        "200":
+          description: Successful planning request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningGoalResponse" }
+        "404": { $ref: "#/components/responses/PlanningNotFound" }
+        default: { $ref: "#/components/responses/AuthError" }
+    patch:
+      operationId: updateGoal
+      summary: Rename or archive an owned goal
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/GoalId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanningGoalPatch" }
+      responses:
+        "200":
+          description: Successful planning request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningGoalResponse" }
+        "404": { $ref: "#/components/responses/PlanningNotFound" }
+        "422": { $ref: "#/components/responses/AuthValidation" }
+        default: { $ref: "#/components/responses/AuthError" }
+    delete:
+      operationId: deleteGoal
+      summary: Delete a goal and its achievement evidence
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/GoalId" }
+      responses:
+        "204":
+          description: Owned resource deleted.
+        "404": { $ref: "#/components/responses/PlanningNotFound" }
+        default: { $ref: "#/components/responses/AuthError" }
+  /achievements:
+    get:
+      operationId: listAchievements
+      summary: List awards backed by the current evidence revision
+      security: [{ AccessToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/WorkoutLimit" }
+        - { $ref: "#/components/parameters/WorkoutCursor" }
+        - {
+            name: "kind",
+            in: "query",
+            schema: { type: "string", enum: ["personalRecord", "consistency", "goal"] },
+          }
+      responses:
+        "200":
+          description: Successful planning request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanningAchievementsResponse" }
+        default: { $ref: "#/components/responses/AuthError" }
+components:
+  securitySchemes:
+    AccessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    SecureRefreshCookie:
+      type: apiKey
+      in: cookie
+      name: __Secure-repmetrics_refresh
+    LocalRefreshCookie:
+      type: apiKey
+      in: cookie
+      name: repmetrics_refresh
+      description: Used for local development on HTTP loopback.
+  parameters:
+    TemplateId:
+      name: templateId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/WorkoutObjectId" }
+    GoalId:
+      name: goalId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/WorkoutObjectId" }
+    AnalyticsFrom:
+      {
+        name: "from",
+        in: "query",
+        description: "Inclusive local date.",
+        schema: { type: "string", format: "date" },
+      }
+    AnalyticsTo:
+      {
+        name: "to",
+        in: "query",
+        description: "Exclusive local date.",
+        schema: { type: "string", format: "date" },
+      }
+    AnalyticsTimezone:
+      {
+        name: "timezone",
+        in: "query",
+        description: "IANA timezone. Defaults to the signed-in account preference.",
+        schema: { type: "string", maxLength: 100 },
+      }
+    AnalyticsExercise:
+      {
+        name: "exerciseId",
+        in: "query",
+        description: "Limit record evidence to one exercise.",
+        schema: { $ref: "#/components/schemas/WorkoutObjectId" },
+      }
+    AnalyticsKind:
+      {
+        name: "kind",
+        in: "query",
+        description: "Limit evidence to one record kind.",
+        schema: { $ref: "#/components/schemas/AnalyticsRecordKind" },
+      }
+    WorkoutId:
+      name: workoutId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/WorkoutObjectId" }
+    WorkoutIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Owner-scoped UUID with a 24-hour retry window while the result revision is current.
+      schema: { type: string, format: uuid }
+    WorkoutLimit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    WorkoutCursor:
+      name: cursor
+      in: query
+      description: Cursor from a page with the same account, filters, and sort.
+      schema: { type: string, maxLength: 1024 }
+    BrowserOrigin:
+      name: Origin
+      in: header
+      required: true
+      description: Must match the configured browser origin exactly.
+      schema:
+        type: string
+  headers:
+    RefreshCookie:
+      description: Host-only HTTP-only cookie scoped to /api/v1/auth. HTTPS uses the Secure prefix and attribute. Logout expires the cookie.
+      schema:
+        type: string
+    RequestId:
+      required: true
+      schema:
+        type: string
+        format: uuid
+    NoStore:
+      required: true
+      schema:
+        type: string
+        const: no-store
+  schemas:
+    PlanningTemplateSet:
+      {
+        type: "object",
+        additionalProperties: false,
+        properties:
+          {
+            reps: { type: "integer", minimum: 1, maximum: 1000 },
+            loadGrams: { type: "integer", minimum: 1, maximum: 1000000 },
+            assistanceGrams: { type: "integer", minimum: 0, maximum: 1000000 },
+            seconds: { type: "integer", minimum: 1, maximum: 86400 },
+            restSeconds: { type: "integer", minimum: 0, maximum: 3600 },
+          },
+      }
+    PlanningTemplateEntryInput:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["exerciseId", "sets"],
+        properties:
+          {
+            exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" },
+            sets:
+              {
+                type: "array",
+                items: { $ref: "#/components/schemas/PlanningTemplateSet" },
+                minItems: 1,
+                maxItems: 30,
+              },
+          },
+      }
+    PlanningTemplateEntry:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["exerciseId", "sets", "name", "measurementType", "available"],
+        properties:
+          {
+            exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" },
+            sets:
+              {
+                type: "array",
+                items: { $ref: "#/components/schemas/PlanningTemplateSet" },
+                minItems: 1,
+                maxItems: 30,
+              },
+            name: { type: "string", minLength: 2, maxLength: 80 },
+            measurementType: { enum: ["weighted", "bodyweight", "assisted", "timed"] },
+            available: { type: "boolean" },
+          },
+      }
+    PlanningTemplateCreate:
+      {
+        description: "Supply a custom routine with up to 300 total default sets or request a starter copy.",
+        oneOf:
+          [
+            {
+              type: "object",
+              additionalProperties: false,
+              required: ["name", "exercises"],
+              properties:
+                {
+                  name: { $ref: "#/components/schemas/WorkoutTitle" },
+                  folder: { type: "string", maxLength: 60 },
+                  notes: { $ref: "#/components/schemas/WorkoutNotes" },
+                  exercises:
+                    {
+                      type: "array",
+                      items: { $ref: "#/components/schemas/PlanningTemplateEntryInput" },
+                      minItems: 1,
+                      maxItems: 50,
+                    },
+                },
+            },
+            {
+              type: "object",
+              additionalProperties: false,
+              required: ["starterKey"],
+              properties:
+                {
+                  starterKey:
+                    {
+                      enum:
+                        [
+                          "push-day",
+                          "pull-day",
+                          "leg-day",
+                          "upper-body",
+                          "lower-body",
+                          "full-body",
+                          "push-pull-legs",
+                        ],
+                    },
+                  name: { $ref: "#/components/schemas/WorkoutTitle" },
+                },
+            },
+          ],
+      }
+    PlanningTemplatePatch:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["revision"],
+        properties:
+          {
+            name: { $ref: "#/components/schemas/WorkoutTitle" },
+            folder: { type: "string", maxLength: 60 },
+            notes: { $ref: "#/components/schemas/WorkoutNotes" },
+            exercises:
+              {
+                type: "array",
+                items: { $ref: "#/components/schemas/PlanningTemplateEntryInput" },
+                minItems: 1,
+                maxItems: 50,
+              },
+            revision: { $ref: "#/components/schemas/WorkoutRevision" },
+          },
+        minProperties: 2,
+      }
+    PlanningTemplate:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "revision", "name", "folder", "notes", "exercises", "updatedAt"],
+        properties:
+          {
+            id: { $ref: "#/components/schemas/WorkoutObjectId" },
+            revision: { $ref: "#/components/schemas/WorkoutRevision" },
+            name: { $ref: "#/components/schemas/WorkoutTitle" },
+            folder: { type: "string", maxLength: 60 },
+            notes: { $ref: "#/components/schemas/WorkoutNotes" },
+            exercises:
+              { type: "array", items: { $ref: "#/components/schemas/PlanningTemplateEntry" } },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+      }
+    PlanningTemplateResponse:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data"],
+        properties: { data: { $ref: "#/components/schemas/PlanningTemplate" } },
+      }
+    PlanningTemplatesResponse:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data", "meta"],
+        properties:
+          {
+            data: { type: "array", items: { $ref: "#/components/schemas/PlanningTemplate" } },
+            meta: { $ref: "#/components/schemas/WorkoutPage" },
+          },
+      }
+    PlanningStartersResponse:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data"],
+        properties:
+          {
+            data:
+              {
+                type: "array",
+                items:
+                  {
+                    type: "object",
+                    additionalProperties: false,
+                    required: ["key", "name", "exercises", "available"],
+                    properties:
+                      {
+                        key:
+                          {
+                            enum:
+                              [
+                                "push-day",
+                                "pull-day",
+                                "leg-day",
+                                "upper-body",
+                                "lower-body",
+                                "full-body",
+                                "push-pull-legs",
+                              ],
+                          },
+                        name: { $ref: "#/components/schemas/WorkoutTitle" },
+                        exercises:
+                          {
+                            type: "array",
+                            items: { $ref: "#/components/schemas/PlanningTemplateEntry" },
+                          },
+                        available: { type: "boolean" },
+                      },
+                  },
+                maxItems: 7,
+              },
+          },
+      }
+    PlanningGoalCreate:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "type", "target", "windowStart", "windowEndExclusive"],
+        properties:
+          {
+            name: { $ref: "#/components/schemas/WorkoutTitle" },
+            type:
+              {
+                enum:
+                  [
+                    "weeklyWorkouts",
+                    "monthlyVolume",
+                    "exerciseWeight",
+                    "exerciseReps",
+                    "consistencyDays",
+                    "exerciseStrength",
+                  ],
+              },
+            target: { type: "integer", minimum: 1, maximum: 9000000000000 },
+            exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" },
+            windowStart: { type: "string", format: "date" },
+            windowEndExclusive: { type: "string", format: "date" },
+          },
+        description: "Weekly and monthly goals use full local calendar periods. Other goal windows span 1 to 366 days. The end date is exclusive.",
+        allOf:
+          [
+            {
+              if: { properties: { type: { pattern: "^exercise" } } },
+              then: { required: ["exerciseId"] },
+              else: { not: { required: ["exerciseId"] } },
+            },
+            {
+              if: { properties: { type: { const: "weeklyWorkouts" } } },
+              then: { properties: { target: { maximum: 100 } } },
+            },
+            {
+              if: { properties: { type: { const: "monthlyVolume" } } },
+              then: { properties: { target: { maximum: 9000000000000 } } },
+            },
+            {
+              if: { properties: { type: { const: "exerciseWeight" } } },
+              then: { properties: { target: { maximum: 1000000 } } },
+            },
+            {
+              if: { properties: { type: { const: "exerciseReps" } } },
+              then: { properties: { target: { maximum: 1000 } } },
+            },
+            {
+              if: { properties: { type: { const: "consistencyDays" } } },
+              then: { properties: { target: { maximum: 366 } } },
+            },
+            {
+              if: { properties: { type: { const: "exerciseStrength" } } },
+              then: { properties: { target: { maximum: 1333333 } } },
+            },
+          ],
+      }
+    PlanningGoalPatch:
+      {
+        type: "object",
+        additionalProperties: false,
+        properties:
+          { name: { $ref: "#/components/schemas/WorkoutTitle" }, archive: { const: true } },
+        minProperties: 1,
+      }
+    PlanningGoal:
+      {
+        type: "object",
+        additionalProperties: false,
+        required:
+          [
+            "name",
+            "type",
+            "target",
+            "windowStart",
+            "windowEndExclusive",
+            "id",
+            "status",
+            "timezone",
+            "observedValue",
+            "progressPercent",
+          ],
+        properties:
+          {
+            name: { $ref: "#/components/schemas/WorkoutTitle" },
+            type:
+              {
+                enum:
+                  [
+                    "weeklyWorkouts",
+                    "monthlyVolume",
+                    "exerciseWeight",
+                    "exerciseReps",
+                    "consistencyDays",
+                    "exerciseStrength",
+                  ],
+              },
+            target: { type: "integer", minimum: 1, maximum: 9000000000000 },
+            exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" },
+            windowStart: { type: "string", format: "date" },
+            windowEndExclusive: { type: "string", format: "date" },
+            id: { $ref: "#/components/schemas/WorkoutObjectId" },
+            exerciseName: { type: "string", minLength: 2, maxLength: 80 },
+            status: { enum: ["active", "achieved", "expired", "archived"] },
+            timezone: { type: "string", minLength: 1, maxLength: 100 },
+            observedValue: { type: "number", minimum: 0 },
+            progressPercent: { type: "number", minimum: 0, maximum: 100 },
+            achievedAt: { type: "string", format: "date-time" },
+            archivedAt: { type: "string", format: "date-time" },
+          },
+      }
+    PlanningGoalResponse:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data"],
+        properties: { data: { $ref: "#/components/schemas/PlanningGoal" } },
+      }
+    PlanningGoalsResponse:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data", "meta"],
+        properties:
+          {
+            data: { type: "array", items: { $ref: "#/components/schemas/PlanningGoal" } },
+            meta: { $ref: "#/components/schemas/WorkoutPage" },
+          },
+      }
+    PlanningAward:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "kind", "achievementKey", "name", "earnedAt", "evidence"],
+        properties:
+          {
+            id: { $ref: "#/components/schemas/WorkoutObjectId" },
+            kind: { enum: ["personalRecord", "consistency", "goal"] },
+            achievementKey: { type: "string", minLength: 1, maxLength: 120 },
+            name: { type: "string", minLength: 1, maxLength: 180 },
+            earnedAt: { type: "string", format: "date-time" },
+            evidence:
+              {
+                type: "object",
+                additionalProperties: false,
+                required: ["workoutId"],
+                properties:
+                  {
+                    workoutId: { $ref: "#/components/schemas/WorkoutObjectId" },
+                    setId: { type: "string", format: "uuid" },
+                    exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" },
+                    goalId: { $ref: "#/components/schemas/WorkoutObjectId" },
+                    recordKind: { $ref: "#/components/schemas/AnalyticsRecordKind" },
+                    streakDays: { type: "integer", minimum: 1, maximum: 30 },
+                  },
+              },
+          },
+      }
+    PlanningAchievementsResponse:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data", "meta"],
+        properties:
+          {
+            data: { type: "array", items: { $ref: "#/components/schemas/PlanningAward" } },
+            meta: { $ref: "#/components/schemas/WorkoutPage" },
+          },
+      }
+    AnalyticsRange:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["from", "to", "timezone"],
+        properties:
+          {
+            from: { type: "string", format: "date" },
+            to: { type: "string", format: "date" },
+            timezone: { type: "string" },
+          },
+      }
+    AnalyticsMeasurements:
+      {
+        type: "object",
+        additionalProperties: false,
+        required:
+          [
+            "weightedSets",
+            "weightedReps",
+            "bodyweightSets",
+            "bodyweightReps",
+            "assistedSets",
+            "assistedReps",
+            "minimumAssistanceGrams",
+            "timedSets",
+            "timedSeconds",
+          ],
+        properties:
+          {
+            weightedSets: { type: "integer", minimum: 0 },
+            weightedReps: { type: "integer", minimum: 0 },
+            bodyweightSets: { type: "integer", minimum: 0 },
+            bodyweightReps: { type: "integer", minimum: 0 },
+            assistedSets: { type: "integer", minimum: 0 },
+            assistedReps: { type: "integer", minimum: 0 },
+            minimumAssistanceGrams: { type: ["integer", "null"], minimum: 0 },
+            timedSets: { type: "integer", minimum: 0 },
+            timedSeconds: { type: "integer", minimum: 0 },
+          },
+      }
+    AnalyticsComparison:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["current", "prior", "change", "percentChange"],
+        properties:
+          {
+            current: { type: "integer", minimum: 0 },
+            prior: { type: "integer", minimum: 0 },
+            change: { type: "integer" },
+            percentChange: { type: ["number", "null"] },
+          },
+      }
+    AnalyticsMuscleMetric:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["muscle", "allocatedVolumeGramReps", "workouts"],
+        properties:
+          {
+            muscle: { $ref: "#/components/schemas/ExerciseMuscle" },
+            allocatedVolumeGramReps: { type: "integer", minimum: 0 },
+            workouts: { type: "integer", minimum: 0 },
+          },
+      }
+    AnalyticsProvenance:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["workoutId", "setId"],
+        properties:
+          {
+            workoutId: { $ref: "#/components/schemas/WorkoutObjectId" },
+            setId: { type: "string", format: "uuid" },
+          },
+      }
+    AnalyticsOverview:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data"],
+        properties:
+          {
+            data:
+              {
+                type: "object",
+                additionalProperties: false,
+                required:
+                  [
+                    "range",
+                    "totals",
+                    "measurements",
+                    "previousPeriod",
+                    "streaks",
+                    "consistency",
+                    "series",
+                    "recentWorkouts",
+                    "muscleSummary",
+                  ],
+                properties:
+                  {
+                    range: { $ref: "#/components/schemas/AnalyticsRange" },
+                    totals:
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        required: ["workouts", "volumeGramReps", "durationSeconds", "recordEvents"],
+                        properties:
+                          {
+                            workouts: { type: "integer", minimum: 0 },
+                            volumeGramReps: { type: "integer", minimum: 0 },
+                            durationSeconds: { type: "integer", minimum: 0 },
+                            recordEvents: { type: "integer", minimum: 0 },
+                          },
+                      },
+                    measurements: { $ref: "#/components/schemas/AnalyticsMeasurements" },
+                    previousPeriod:
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        required:
+                          [
+                            "range",
+                            "workouts",
+                            "volumeGramReps",
+                            "durationSeconds",
+                            "recordEvents",
+                          ],
+                        properties:
+                          {
+                            range: { $ref: "#/components/schemas/AnalyticsRange" },
+                            workouts: { $ref: "#/components/schemas/AnalyticsComparison" },
+                            volumeGramReps: { $ref: "#/components/schemas/AnalyticsComparison" },
+                            durationSeconds: { $ref: "#/components/schemas/AnalyticsComparison" },
+                            recordEvents: { $ref: "#/components/schemas/AnalyticsComparison" },
+                          },
+                      },
+                    streaks:
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        required: ["currentDays", "longestDays"],
+                        properties:
+                          {
+                            currentDays: { type: "integer", minimum: 0 },
+                            longestDays: { type: "integer", minimum: 0 },
+                          },
+                      },
+                    consistency:
+                      {
+                        type: "object",
+                        additionalProperties: false,
+                        required: ["activeDays", "eligibleDays", "score"],
+                        properties:
+                          {
+                            activeDays: { type: "integer", minimum: 0 },
+                            eligibleDays: { type: "integer", minimum: 0 },
+                            score: { type: ["number", "null"], minimum: 0, maximum: 100 },
+                          },
+                      },
+                    series:
+                      {
+                        type: "array",
+                        items:
+                          {
+                            type: "object",
+                            additionalProperties: false,
+                            required:
+                              [
+                                "from",
+                                "to",
+                                "workouts",
+                                "volumeGramReps",
+                                "durationSeconds",
+                                "rollingAverageVolumeGramReps",
+                              ],
+                            properties:
+                              {
+                                from: { type: "string", format: "date" },
+                                to: { type: "string", format: "date" },
+                                workouts: { type: "integer", minimum: 0 },
+                                volumeGramReps: { type: "integer", minimum: 0 },
+                                durationSeconds: { type: "integer", minimum: 0 },
+                                rollingAverageVolumeGramReps: { type: "number", minimum: 0 },
+                              },
+                          },
+                      },
+                    recentWorkouts:
+                      {
+                        type: "array",
+                        items: { $ref: "#/components/schemas/WorkoutSummary" },
+                        maxItems: 3,
+                      },
+                    muscleSummary:
+                      {
+                        type: "array",
+                        items: { $ref: "#/components/schemas/AnalyticsMuscleMetric" },
+                      },
+                  },
+              },
+          },
+      }
+    AnalyticsActivity:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data"],
+        properties:
+          {
+            data:
+              {
+                type: "object",
+                additionalProperties: false,
+                required: ["range", "days"],
+                properties:
+                  {
+                    range: { $ref: "#/components/schemas/AnalyticsRange" },
+                    days:
+                      {
+                        type: "array",
+                        items:
+                          {
+                            type: "object",
+                            additionalProperties: false,
+                            required:
+                              [
+                                "date",
+                                "workouts",
+                                "volumeGramReps",
+                                "durationSeconds",
+                                "measurements",
+                              ],
+                            properties:
+                              {
+                                date: { type: "string", format: "date" },
+                                workouts: { type: "integer", minimum: 0 },
+                                volumeGramReps: { type: "integer", minimum: 0 },
+                                durationSeconds: { type: "integer", minimum: 0 },
+                                measurements:
+                                  { $ref: "#/components/schemas/AnalyticsMeasurements" },
+                              },
+                          },
+                      },
+                  },
+              },
+          },
+      }
+    AnalyticsStrength:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data"],
+        properties:
+          {
+            data:
+              {
+                type: "object",
+                additionalProperties: false,
+                required: ["range", "exerciseId", "points"],
+                properties:
+                  {
+                    range: { $ref: "#/components/schemas/AnalyticsRange" },
+                    exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" },
+                    points:
+                      {
+                        type: "array",
+                        items:
+                          {
+                            type: "object",
+                            additionalProperties: false,
+                            required:
+                              [
+                                "date",
+                                "maxLoadGrams",
+                                "estimatedOneRepMaxGrams",
+                                "volumeGramReps",
+                                "observations",
+                                "maxLoadSource",
+                                "estimatedOneRepMaxSource",
+                              ],
+                            properties:
+                              {
+                                date: { type: "string", format: "date" },
+                                maxLoadGrams: { type: ["integer", "null"], minimum: 0 },
+                                estimatedOneRepMaxGrams: { type: ["number", "null"], minimum: 0 },
+                                volumeGramReps: { type: "integer", minimum: 0 },
+                                observations: { type: "integer", minimum: 0 },
+                                maxLoadSource:
+                                  {
+                                    oneOf:
+                                      [
+                                        { $ref: "#/components/schemas/AnalyticsProvenance" },
+                                        { type: "null" },
+                                      ],
+                                  },
+                                estimatedOneRepMaxSource:
+                                  {
+                                    oneOf:
+                                      [
+                                        { $ref: "#/components/schemas/AnalyticsProvenance" },
+                                        { type: "null" },
+                                      ],
+                                  },
+                              },
+                          },
+                      },
+                  },
+              },
+          },
+      }
+    AnalyticsMuscles:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data"],
+        properties:
+          {
+            data:
+              {
+                type: "object",
+                additionalProperties: false,
+                required: ["range", "distribution", "weekly"],
+                properties:
+                  {
+                    range: { $ref: "#/components/schemas/AnalyticsRange" },
+                    distribution:
+                      {
+                        type: "array",
+                        items: { $ref: "#/components/schemas/AnalyticsMuscleMetric" },
+                      },
+                    weekly:
+                      {
+                        type: "array",
+                        items:
+                          {
+                            type: "object",
+                            additionalProperties: false,
+                            required: ["from", "to", "muscles"],
+                            properties:
+                              {
+                                from: { type: "string", format: "date" },
+                                to: { type: "string", format: "date" },
+                                muscles:
+                                  {
+                                    type: "array",
+                                    items: { $ref: "#/components/schemas/AnalyticsMuscleMetric" },
+                                  },
+                              },
+                          },
+                      },
+                  },
+              },
+          },
+      }
+    AnalyticsRecordKind:
+      {
+        type: "string",
+        enum:
+          ["maxLoad", "estimatedOneRepMax", "maxRepsAtLoad", "bestSetVolume", "bestWorkoutVolume"],
+      }
+    AnalyticsRecord:
+      {
+        type: "object",
+        additionalProperties: false,
+        required:
+          ["kind", "workoutId", "exerciseId", "exerciseName", "value", "occurredAt", "estimated"],
+        properties:
+          {
+            kind: { $ref: "#/components/schemas/AnalyticsRecordKind" },
+            workoutId: { $ref: "#/components/schemas/WorkoutObjectId" },
+            setId: { type: "string", format: "uuid" },
+            exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" },
+            exerciseName: { type: "string", minLength: 2, maxLength: 80 },
+            value: { type: "number", minimum: 0 },
+            weightBucketGrams: { type: "integer", minimum: 0 },
+            occurredAt: { type: "string", format: "date-time" },
+            estimated: { type: "boolean" },
+          },
+      }
+    AnalyticsRecords:
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["data", "meta"],
+        properties:
+          {
+            data: { type: "array", items: { $ref: "#/components/schemas/AnalyticsRecord" } },
+            meta: { $ref: "#/components/schemas/WorkoutPage" },
+          },
+      }
+    WorkoutObjectId: { type: string, pattern: "^[a-f0-9]{24}$" }
+    WorkoutTitle: { type: string, minLength: 1, maxLength: 120 }
+    WorkoutNotes: { type: string, maxLength: 2000 }
+    WorkoutRevision: { type: integer, minimum: 0, maximum: 9007199254740991 }
+    WorkoutSet:
+      type: object
+      additionalProperties: false
+      description: Completed weighted sets require reps and load, assisted sets require reps and assistance, bodyweight sets require reps, and timed sets require seconds. Use only fields for the exercise measurement.
+      required: [setId, completed]
+      properties:
+        setId: { type: string, format: uuid }
+        completed: { type: boolean }
+        reps: { type: integer, minimum: 1, maximum: 1000 }
+        loadGrams: { type: integer, minimum: 1, maximum: 1000000 }
+        assistanceGrams: { type: integer, minimum: 0, maximum: 1000000 }
+        seconds: { type: integer, minimum: 1, maximum: 86400 }
+        restSeconds: { type: integer, minimum: 0, maximum: 3600 }
+        rpe: { type: number, minimum: 1, maximum: 10 }
+    WorkoutEntryFields:
+      type: object
+      required: [entryId, exerciseId, sets]
+      properties:
+        entryId: { type: string, format: uuid }
+        exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" }
+        sets:
+          type: array
+          maxItems: 30
+          items: { $ref: "#/components/schemas/WorkoutSet" }
+    WorkoutEntryInput:
+      allOf:
+        - $ref: "#/components/schemas/WorkoutEntryFields"
+      unevaluatedProperties: false
+    WorkoutSnapshot:
+      type: object
+      additionalProperties: false
+      required: [name, measurementType, primaryMuscle, secondaryMuscles]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        measurementType: { enum: [weighted, bodyweight, assisted, timed] }
+        primaryMuscle: { $ref: "#/components/schemas/ExerciseMuscle" }
+        secondaryMuscles:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/ExerciseMuscle" }
+    WorkoutEntry:
+      allOf:
+        - $ref: "#/components/schemas/WorkoutEntryFields"
+        - type: object
+          required: [snapshot]
+          properties:
+            snapshot: { $ref: "#/components/schemas/WorkoutSnapshot" }
+      unevaluatedProperties: false
+    WorkoutPatch:
+      type: object
+      additionalProperties: false
+      required: [revision]
+      minProperties: 2
+      properties:
+        revision: { $ref: "#/components/schemas/WorkoutRevision" }
+        title: { $ref: "#/components/schemas/WorkoutTitle" }
+        notes: { $ref: "#/components/schemas/WorkoutNotes" }
+        startedAt: { type: string, format: date-time }
+        completedAt:
+          { type: string, format: date-time, description: Only accepted for completed workouts. }
+        exercises:
+          type: array
+          maxItems: 50
+          description: Replaces the entire array. Entry and set IDs must be unique within their respective groups. A workout can contain at most 300 sets.
+          items: { $ref: "#/components/schemas/WorkoutEntryInput" }
+    WorkoutSummaryFields:
+      type: object
+      required: [id, title, startedAt, completedAt, durationSeconds, exerciseCount]
+      properties:
+        id: { $ref: "#/components/schemas/WorkoutObjectId" }
+        title: { $ref: "#/components/schemas/WorkoutTitle" }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+        durationSeconds: { type: [integer, "null"], minimum: 0, maximum: 604800 }
+        exerciseCount: { type: integer, minimum: 0, maximum: 50 }
+    WorkoutSummary:
+      allOf:
+        - $ref: "#/components/schemas/WorkoutSummaryFields"
+      unevaluatedProperties: false
+    Workout:
+      allOf:
+        - $ref: "#/components/schemas/WorkoutSummaryFields"
+        - type: object
+          required: [status, revision, notes, exercises]
+          properties:
+            status: { enum: [draft, completed] }
+            revision: { $ref: "#/components/schemas/WorkoutRevision" }
+            notes: { $ref: "#/components/schemas/WorkoutNotes" }
+            exercises:
+              type: array
+              maxItems: 50
+              items: { $ref: "#/components/schemas/WorkoutEntry" }
+      unevaluatedProperties: false
+    WorkoutResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data: { $ref: "#/components/schemas/Workout" }
+    WorkoutPage:
+      type: object
+      required: [limit, nextCursor, hasMore]
+      additionalProperties: false
+      properties:
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        nextCursor: { type: [string, "null"] }
+        hasMore: { type: boolean }
+    WorkoutHistoryResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/WorkoutSummary" }
+        meta: { $ref: "#/components/schemas/WorkoutPage" }
+    ExercisePerformanceResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [workoutId, title, completedAt, exercises]
+            properties:
+              workoutId: { $ref: "#/components/schemas/WorkoutObjectId" }
+              title: { $ref: "#/components/schemas/WorkoutTitle" }
+              completedAt: { type: string, format: date-time }
+              exercises:
+                type: array
+                description: Entries for this exercise with only completed sets.
+                items: { $ref: "#/components/schemas/WorkoutEntry" }
+        meta: { $ref: "#/components/schemas/WorkoutPage" }
+    ExerciseMuscle:
+      enum:
+        [
+          chest,
+          back,
+          shoulders,
+          biceps,
+          triceps,
+          quadriceps,
+          hamstrings,
+          glutes,
+          calves,
+          core,
+          forearms,
+        ]
+    ExerciseEquipment:
+      enum:
+        [
+          none,
+          barbell,
+          dumbbell,
+          kettlebell,
+          cable,
+          machine,
+          bench,
+          rack,
+          pullup_bar,
+          bands,
+          parallel_bars,
+          box,
+          ez_bar,
+        ]
+    ExerciseFields:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        primaryMuscle: { $ref: "#/components/schemas/ExerciseMuscle" }
+        secondaryMuscles:
+          type: array
+          maxItems: 10
+          uniqueItems: true
+          description: Secondary muscle groups must differ from the primary muscle.
+          items: { $ref: "#/components/schemas/ExerciseMuscle" }
+        equipment:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          description: The none value must be selected on its own.
+          items: { $ref: "#/components/schemas/ExerciseEquipment" }
+        category: { enum: [compound, isolation, stability] }
+        difficulty: { enum: [beginner, intermediate, advanced] }
+        instructions:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { type: string, minLength: 1, maxLength: 280 }
+        measurementType: { enum: [weighted, bodyweight, assisted, timed] }
+    ExerciseInput:
+      allOf:
+        - $ref: "#/components/schemas/ExerciseFields"
+      required:
+        [
+          name,
+          primaryMuscle,
+          secondaryMuscles,
+          equipment,
+          category,
+          difficulty,
+          instructions,
+          measurementType,
+        ]
+      unevaluatedProperties: false
+    Exercise:
+      allOf:
+        - $ref: "#/components/schemas/ExerciseFields"
+      required:
+        [
+          id,
+          isCustom,
+          name,
+          primaryMuscle,
+          secondaryMuscles,
+          equipment,
+          category,
+          difficulty,
+          instructions,
+          measurementType,
+        ]
+      properties:
+        id: { type: string, pattern: "^[a-f0-9]{24}$" }
+        isCustom: { type: boolean }
+      unevaluatedProperties: false
+    ExerciseResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/Exercise" }
+    ExerciseListResponse:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Exercise" }
+        meta:
+          type: object
+          additionalProperties: false
+          required: [limit, nextCursor, hasMore]
+          properties:
+            limit: { type: integer, minimum: 1, maximum: 100 }
+            nextCursor: { type: [string, "null"] }
+            hasMore: { type: boolean }
+    CurrentPassword:
+      type: string
+      format: password
+      minLength: 1
+      maxLength: 72
+      description: Passwords may use up to 72 UTF-8 bytes.
+    NewPassword:
+      type: string
+      format: password
+      minLength: 15
+      maxLength: 72
+      description: Use at least 15 characters and at most 72 UTF-8 bytes.
+    AccountExport:
+      type: object
+      additionalProperties: false
+      required: [schemaVersion, profile, workouts, exercises, templates, goals]
+      properties:
+        schemaVersion: { const: 1 }
+        profile: { $ref: "#/components/schemas/User" }
+        workouts:
+          type: array
+          items: { $ref: "#/components/schemas/Workout" }
+        exercises:
+          type: array
+          items: { $ref: "#/components/schemas/ExportExercise" }
+        templates:
+          type: array
+          items: { $ref: "#/components/schemas/ExportTemplate" }
+        goals:
+          type: array
+          items: { $ref: "#/components/schemas/ExportGoal" }
+    ExportExercise:
+      allOf:
+        - $ref: "#/components/schemas/ExerciseFields"
+      required:
+        [
+          id,
+          isCustom,
+          name,
+          primaryMuscle,
+          secondaryMuscles,
+          equipment,
+          category,
+          difficulty,
+          instructions,
+          measurementType,
+          archivedAt,
+        ]
+      properties:
+        id: { $ref: "#/components/schemas/WorkoutObjectId" }
+        isCustom: { const: true }
+        archivedAt: { type: [string, "null"], format: date-time }
+      unevaluatedProperties: false
+    ExportTemplate:
+      type: object
+      additionalProperties: false
+      required: [id, name, folder, notes, exercises, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/WorkoutObjectId" }
+        name: { $ref: "#/components/schemas/WorkoutTitle" }
+        folder: { type: string }
+        notes: { $ref: "#/components/schemas/WorkoutNotes" }
+        updatedAt: { type: string, format: date-time }
+        exercises:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [exerciseId, name, measurementType, sets]
+            properties:
+              exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" }
+              name: { type: string }
+              measurementType: { enum: [weighted, bodyweight, assisted, timed] }
+              sets:
+                type: array
+                items: { $ref: "#/components/schemas/PlanningTemplateSet" }
+    ExportGoal:
+      type: object
+      additionalProperties: false
+      required:
+        [id, name, type, target, timezone, windowStart, windowEndExclusive, archivedAt, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/WorkoutObjectId" }
+        name: { $ref: "#/components/schemas/WorkoutTitle" }
+        type:
+          {
+            enum:
+              [
+                weeklyWorkouts,
+                monthlyVolume,
+                exerciseWeight,
+                exerciseReps,
+                consistencyDays,
+                exerciseStrength,
+              ],
+          }
+        target: { type: integer, minimum: 1 }
+        exerciseId: { $ref: "#/components/schemas/WorkoutObjectId" }
+        exerciseName: { type: string }
+        timezone: { type: string }
+        windowStart: { type: string, format: date }
+        windowEndExclusive: { type: string, format: date }
+        archivedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    PreferencesInput:
+      type: object
+      additionalProperties: false
+      required: [preferences]
+      properties:
+        preferences:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            units:
+              enum: [metric, imperial]
+            timezone:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: IANA time zone accepted by Intl.DateTimeFormat. Fixed offsets are rejected.
+            theme:
+              enum: [system, light, dark]
+        completeOnboarding:
+          type: boolean
+          const: true
+      if:
+        required: [completeOnboarding]
+      then:
+        properties:
+          preferences:
+            required: [units, timezone]
+    LoginInput:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 72
+          description: Passwords may use up to 72 UTF-8 bytes.
+    RegistrationInput:
+      type: object
+      required: [email, password, displayName]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 15
+          maxLength: 72
+          description: Passwords may use up to 72 UTF-8 bytes.
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 80
+    User:
+      type: object
+      required: [id, email, displayName, preferences, onboardedAt, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: "^[a-f0-9]{24}$"
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        preferences:
+          type: object
+          required: [units, timezone, theme]
+          additionalProperties: false
+          properties:
+            units:
+              enum: [metric, imperial]
+            timezone:
+              type: string
+            theme:
+              enum: [dark, light, system]
+        onboardedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    AuthResponse:
+      type: object
+      required: [data]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [accessToken, expiresInSeconds, user]
+          additionalProperties: false
+          properties:
+            accessToken:
+              type: string
+            expiresInSeconds:
+              type: integer
+              const: 600
+            user:
+              $ref: "#/components/schemas/User"
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status:
+              type: string
+              const: ok
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, requestId]
+          properties:
+            code:
+              type: string
+              minLength: 1
+            message:
+              type: string
+              minLength: 1
+            requestId:
+              type: string
+              format: uuid
+            fieldErrors:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+  responses:
+    PlanningNotFound:
+      description: The signed-in account has no such resource.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    PlanningConflict:
+      description: The revision changed, the idempotency key conflicts, or a draft is already active.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    AnalyticsCursorError:
+      description: The records cursor is invalid or belongs to a different account, filter, or date range.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    WorkoutFound:
+      description: Owned workout.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/WorkoutResponse" }
+    WorkoutCreated:
+      description: Active draft created.
+      headers:
+        Location:
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/WorkoutResponse" }
+    WorkoutNotFound:
+      description: Workout unavailable to this account.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    WorkoutConflict:
+      description: Stale workout revision, an existing active draft, or an idempotency conflict.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ExerciseFound:
+      description: Visible, active exercise.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ExerciseResponse" }
+    ExerciseNotFound:
+      description: Exercise is missing, archived, or private to another account.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ExerciseReadOnly:
+      description: Shared catalog exercises are read-only.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    AuthSession:
+      description: Session started or refreshed successfully.
+      headers:
+        Set-Cookie:
+          $ref: "#/components/headers/RefreshCookie"
+        X-Request-Id:
+          $ref: "#/components/headers/RequestId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AuthResponse"
+    PasswordUpdated:
+      description: Password updated, sessions revoked, and the refresh cookie cleared.
+      headers:
+        Set-Cookie: { $ref: "#/components/headers/RefreshCookie" }
+        Cache-Control: { $ref: "#/components/headers/NoStore" }
+    AuthError:
+      description: Authentication request failed. Errors use the common API envelope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    AuthDenied:
+      description: Invalid credentials or a missing, expired, or revoked refresh session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    OriginDenied:
+      description: Missing or mismatched Origin header. The error code is ORIGIN_DENIED.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    AuthConflict:
+      description: Registration conflict or a recent concurrent refresh. A refresh conflict carries no Set-Cookie header.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    AuthValidation:
+      description: The JSON body failed input validation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RateLimited:
+      description: Request limit exceeded.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    AuthUnavailable:
+      description: Authentication is unconfigured. The error code is AUTH_UNAVAILABLE.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Healthy:
+      description: Service check succeeded.
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/RequestId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/HealthResponse"
+    DatabaseUnavailable:
+      description: MongoDB is unavailable or unconfigured. The error code is SERVICE_UNAVAILABLE.
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/RequestId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: An unexpected error occurred. The error code is INTERNAL_ERROR.
+      headers:
+        X-Request-Id:
+          $ref: "#/components/headers/RequestId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
