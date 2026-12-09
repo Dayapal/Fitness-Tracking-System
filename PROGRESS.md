@@ -151,7 +151,73 @@ Updated auth and API wiring, server startup, workspace navigation, lazy routes, 
 - Reviewed owner-scoped queries, request validation, password hashing, recovery, data exports, and logs. Added regressions for cookie-only private API access, malformed input, cross-origin requests, and safe request metadata.
 - Passed TypeScript, lint, formatting, the production build, 50 Vitest tests, nine Chromium tests, and a compiled Chromium smoke test under the enforced content policy. Both npm advisory audits reported zero findings.
 
-## Next and blocked work
+## Phase 11 · Performance optimization
 
-- Phase 11 covers performance optimization after approval.
-- Actual TLS ingress, distributed rate-limit storage, Atlas, live recovery delivery, and deployment controls await their respective environments. See [known issues](KNOWN_ISSUES.md) and the [roadmap](IMPLEMENTATION_PLAN.md).
+**Status** Completed on 2026-12-06.
+
+- Pushed the completed Phase 10 baseline as `b9a008a` on GitHub `main` before starting this phase.
+- Deferred browser schema initialization and chart data tables, reused trend rendering and date formatters, and removed the duplicate profile request during session creation and restoration.
+- Projected paginated workout summaries in MongoDB, bounded goal pagination, and aggregated current maximum loads with the existing evidence and tie rules.
+- Added a two-minute, 32-entry overview cache tied to the active owner's evidence revision and query. Workout changes refresh results.
+- Measured the same 2,600-workout fixture before and after. Landing JavaScript dropped from 497,985 to 403,687 bytes. Median dashboard readiness measured 2.84 seconds before and 1.37 seconds after in fresh Chromium contexts with a warmed API.
+- Passed TypeScript, lint, formatting, the production build, 51 Vitest tests, nine Chromium tests, and the compiled performance and browser-policy checks.
+
+## Phase 12 · Comprehensive testing
+
+**Status** Completed on 2026-12-06.
+
+- Added tests for shared workout measurements, day boundaries, accessible training components, and real API behavior against an unseeded MongoDB database.
+- Added a browser journey from registration through sign-out. One completed set produced 500 kg·reps in the dashboard and analytics and 50% progress toward a two-workout goal. Verified mobile controls, real sign-in, keyboard focus restoration, and signed-out access protection.
+- Fixed the account menu accessible name, development reloads during session refresh, and stale template form defaults after saving. Preserved owner-scoped queries and session rotation.
+- Passed lint, formatting, TypeScript, the production build, 60 Vitest tests, 11 Chromium tests in each app mode, and three targeted Firefox tests against the compiled app. Reran the affected compiled Chromium checks after the final test changes.
+
+### Phase 12 files
+
+| Area | Work |
+| --- | --- |
+| New tests | `shared/test/workouts.test.ts`, `server/test/calendar.test.ts`, `server/test/empty-database.test.ts`, `client/test/training-components.test.tsx`, and `tests/e2e/journey.spec.ts`. Updated `tests/e2e/account-settings.spec.ts` to use workspace links. |
+| Test and build configuration | `vitest.config.ts`, `playwright.config.ts`, `package.json`, `package-lock.json`, and `client/vite.config.ts`. |
+| Client fixes | `client/src/workspace/shell.tsx`, `client/src/planning/api.ts`, `client/src/planning/keys.ts`, and `client/src/planning/template-editor.tsx`. |
+| Project memory | `README.md`, `PROJECT_CONTEXT.md`, `IMPLEMENTATION_PLAN.md`, `PROGRESS.md`, `TEST_REPORT.md`, `DESIGN_SYSTEM.md`, `KNOWN_ISSUES.md`, and `CHANGELOG.md`. |
+
+## Phase 13 · DevOps and deployment preparation
+
+**Status** Completed on 2026-12-06.
+
+- Added a digest-pinned multi-stage production image, loopback Compose stack with a persistent replica set, and an environment template. The container serves the built UI and API as a non-root user.
+- Added read-only GitHub Actions jobs for locked installs, lint, formatting, TypeScript, database-backed tests, compiled browsers, production builds, and a Compose smoke check.
+- Documented database access, release checks, log handling, health probes, backup, restore, and rollback in the deployment runbook.
+- Verified Linux builds and Compose in a disposable WSL environment. Rehearsed database interruption and recovery, restored a MongoDB archive, and ran the previous image against the original database. Verified the same completed workout, 500 kg·reps, and owner isolation.
+- Passed the native build and source checks, all 60 Vitest tests, 11 compiled Chromium tests, three compiled Firefox checks, and local workflow validation.
+
+### Phase 13 files
+
+| Area | Work |
+| --- | --- |
+| Delivery | Added `Dockerfile`, `.dockerignore`, `compose.yaml`, `.env.production.example`, and `.github/workflows/ci.yml`. Updated `.gitignore`. |
+| Regression | Updated `tests/e2e/account-settings.spec.ts` to enter the email only after the recovery form loads. |
+| Project memory | Added `docs/DEPLOYMENT.md` and updated `README.md`, `ARCHITECTURE.md`, `PROJECT_CONTEXT.md`, `IMPLEMENTATION_PLAN.md`, `PROGRESS.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`, and `TEST_REPORT.md`. |
+
+## Phase 14 · Final production audit and portfolio readiness
+
+**Status** Completed locally on 2026-12-07.
+
+- Checked dependencies, production module reachability, logging, and the 46 implemented OpenAPI method and path pairs. Verified analytics against synthetic sets and exercised owner isolation with a second account.
+- Added an explicit, transaction-backed production reference import. Verified 59 inserts into a fresh fixture database and zero on a repeat. A regression checks catalog and private-row integrity.
+- Fixed starter button accessible names. Audited reflow on 14 signed-in views at 320 CSS px and ran expanded axe, keyboard focus, and navigation checks.
+- Rewrote the portfolio README and captured the landing page, dashboard, and mobile workout editor from the running compiled app.
+- Passed lint, formatting, TypeScript, the build, 61 Vitest tests, and all 11 browser workflows on Chromium, Firefox, and Windows Playwright WebKit across the documented runs.
+
+### Phase 14 files
+
+| Area | Work |
+| --- | --- |
+| Portfolio | Rewrote `README.md`. Added `docs/screenshots/landing.png`, `docs/screenshots/dashboard.png`, and `docs/screenshots/mobile-workout.png`. |
+| Catalog | Updated `server/src/exercises/catalog.ts`, `seed.ts`, and `seed-cli.ts`, plus their fixture and profiling call sites. Updated `server/test/exercises.test.ts` with the reference-import regression. |
+| Browser verification | Updated `client/src/planning/templates.tsx`, `playwright.config.ts`, and the auth, account settings, and planning browser specs. |
+| Project memory | Updated `ARCHITECTURE.md`, `CHANGELOG.md`, `DATABASE_SCHEMA.md`, `DESIGN_SYSTEM.md`, `IMPLEMENTATION_PLAN.md`, `KNOWN_ISSUES.md`, `PROJECT_CONTEXT.md`, `PROGRESS.md`, `TEST_REPORT.md`, and `docs/DEPLOYMENT.md`. |
+
+## Remaining environment checks
+
+- Local implementation and the portfolio audit close the planned roadmap.
+- Hosted CI, TLS ingress, Atlas, live recovery delivery, and monitored recovery objectives await the target environments. Manual screen-reader and full WCAG verification remain open. See [known issues](KNOWN_ISSUES.md) and the [roadmap](IMPLEMENTATION_PLAN.md).

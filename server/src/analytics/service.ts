@@ -13,6 +13,7 @@ import type {
   StrengthQuery,
 } from "@repmetrics/shared/analytics";
 import type { Connection } from "mongoose";
+import { unauthorized } from "../auth/errors.ts";
 import {
   calendarBuckets,
   calendarDays,
@@ -61,6 +62,10 @@ function comparison(current: number, prior: number) {
 
 export function createAnalyticsService(connection: Connection, now = () => new Date()) {
   const source = createAnalyticsSource(connection);
+  const overviewCache = new Map<
+    string,
+    { version: number; expiresAt: number; data: AnalyticsOverview }
+  >();
 
   async function activity(
     ownerId: string,
@@ -140,7 +145,19 @@ export function createAnalyticsService(connection: Connection, now = () => new D
     const priorStart = firstComparisonDay.toString();
     const firstReadDay = from.subtract({ days: Math.max(6, length) });
     const upper = utcBoundary(to, zone);
+    const key = JSON.stringify([
+      ownerId,
+      zone,
+      range.from,
+      range.to,
+      query.bucket,
+      today.toString(),
+    ]);
     return source.withSnapshot(async (session) => {
+      const version = await source.ownerEvidenceRevision(ownerId, session);
+      if (version === undefined) throw unauthorized();
+      const cached = overviewCache.get(key);
+      if (cached?.version === version && cached.expiresAt > Date.now()) return cached.data;
       const trainingDates = await source.trainingDates(
         ownerId,
         utcBoundary(today.add({ days: 1 }), zone),
@@ -193,7 +210,7 @@ export function createAnalyticsService(connection: Connection, now = () => new D
         { from: utcBoundary(from, zone), to: upper },
         session,
       );
-      return {
+      const data: AnalyticsOverview = {
         range,
         totals: { ...totals, recordEvents },
         measurements,
@@ -214,12 +231,26 @@ export function createAnalyticsService(connection: Connection, now = () => new D
         },
         muscleSummary: [...muscleSummary.values()],
       };
+      // An older snapshot can finish after a newer one. Keep the newest completed result.
+      if ((overviewCache.get(key)?.version ?? -1) <= version) {
+        overviewCache.delete(key);
+        overviewCache.set(key, { version, expiresAt: Date.now() + 120_000, data });
+        if (overviewCache.size > 32) {
+          const oldest = overviewCache.keys().next().value;
+          if (oldest !== undefined) overviewCache.delete(oldest);
+        }
+      }
+      return data;
     });
   }
 
   async function records(ownerId: string, query: RecordsQuery) {
     const { exerciseId, kind } = query;
     const page = recordPage(query, ["current-records", ownerId, exerciseId, kind]);
+    if (kind === "maxLoad") {
+      page.collect(await source.maximumLoads(ownerId, exerciseId));
+      return page.finish();
+    }
     const best = new Map<string, RecordEvent>();
     for await (const workout of source.evidence(ownerId, {}, "UTC", {
       exerciseId,

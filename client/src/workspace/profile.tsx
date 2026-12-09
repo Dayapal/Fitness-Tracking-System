@@ -7,23 +7,7 @@ import { Button } from "../ui/button.tsx";
 import { Card, CardTitle } from "../ui/card.tsx";
 import { Input, Label } from "../ui/form.tsx";
 import { ErrorNotice } from "../ui/states.tsx";
-import { Table, TableCell, TableHead, TableRow } from "../ui/table.tsx";
-
-export function DetailsTable({ caption, rows }: { caption: string; rows: [string, string][] }) {
-  return (
-    <Table>
-      <caption className="sr-only">{caption}</caption>
-      <tbody>
-        {rows.map(([label, text]) => (
-          <TableRow key={label}>
-            <TableHead scope="row">{label}</TableHead>
-            <TableCell>{text}</TableCell>
-          </TableRow>
-        ))}
-      </tbody>
-    </Table>
-  );
-}
+import { DetailsTable } from "../ui/table.tsx";
 
 export function ProfilePage() {
   const { state } = useAuth();

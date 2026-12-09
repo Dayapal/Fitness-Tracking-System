@@ -1,7 +1,7 @@
 import { Activity, ArrowUpRight, ChartNoAxesCombined, Timer, Trophy, Zap } from "lucide-react";
 import type { AnalyticsOverview } from "@repmetrics/shared/analytics";
 import { Link } from "react-router";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { getAuthErrorMessage } from "../auth/api.ts";
 import { Button } from "../ui/button.tsx";
 import { Card, CardTitle } from "../ui/card.tsx";
@@ -109,7 +109,7 @@ function changeLabel(change: number | null) {
 const chartDate = (day: string) => dateLabel(day, "short");
 const span = (from: string, to: string) => `${dateLabel(from)} – ${dateLabel(shiftDay(to, -1))}`;
 
-export function TrainingTrends({
+export const TrainingTrends = memo(function TrainingTrends({
   data,
   units,
   bucket,
@@ -198,7 +198,7 @@ export function TrainingTrends({
       />
     </div>
   );
-}
+});
 
 const metricNames = {
   workouts: "Workouts",

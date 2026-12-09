@@ -223,7 +223,7 @@ function AppShellContent() {
               />
               <Menu>
                 <MenuTrigger asChild>
-                  <Button variant="quiet" size="icon" aria-label="Account menu">
+                  <Button variant="quiet" size="icon" aria-label={`${initials}, Account menu`}>
                     <span
                       aria-hidden="true"
                       className="grid size-8 place-items-center overflow-hidden rounded-full bg-selected px-1 text-xs text-accent"

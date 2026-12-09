@@ -86,7 +86,10 @@ function TemplateForm({ template }: { template: Template | undefined }) {
       template
         ? updateTemplate(accessToken, template.id, { ...input, revision: template.revision })
         : createTemplate(accessToken, input),
-    onSuccess: () => {
+    onSuccess: async (saved) => {
+      const queryKey = planningKeys.template(ownerId, saved.id);
+      await client.cancelQueries({ queryKey, exact: true });
+      client.setQueryData(queryKey, saved);
       refresh();
       navigate("/app/templates");
     },

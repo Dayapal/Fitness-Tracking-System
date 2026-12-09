@@ -1,0 +1,88 @@
+# Local stack. The unauthenticated replica set is confined to this Compose network.
+x-mongo-image: &mongo-image mongo:8.2.5@sha256:60aa240412f473f672ec8b282fd5651aa156dcc7a220f81f5381ce768ccc3167
+
+services:
+  mongo:
+    image: *mongo-image
+    command: ["mongod", "--replSet", "repmetrics", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    tmpfs:
+      - /data/configdb
+    networks: [database]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--quiet",
+          "--norc",
+          "--eval",
+          "quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mongo-init:
+    image: *mongo-image
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [database]
+    entrypoint: ["mongosh"]
+    tmpfs:
+      - /data/db
+      - /data/configdb
+    command:
+      - "mongodb://mongo:27017/admin?directConnection=true"
+      - "--quiet"
+      - "--norc"
+      - "--eval"
+      - |
+        const expectedHost = "mongo:27017";
+        const initial = db.adminCommand({ hello: 1 });
+        if (initial.isreplicaset && !initial.setName) {
+          const result = rs.initiate({ _id: "repmetrics", members: [{ _id: 0, host: expectedHost }] });
+          if (result.ok !== 1) throw new Error("Replica set initialization failed.");
+        } else if (
+          initial.setName !== "repmetrics" ||
+          !Array.isArray(initial.hosts) ||
+          initial.hosts.length !== 1 ||
+          initial.hosts[0] !== expectedHost
+        ) {
+          throw new Error("Unexpected replica set configuration.");
+        }
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+          if (db.adminCommand({ hello: 1 }).isWritablePrimary) quit(0);
+          sleep(250);
+        }
+        throw new Error("The local replica set did not elect a primary.");
+
+  app:
+    build: .
+    init: true
+    environment:
+      NODE_ENV: development
+      MONGODB_URI: mongodb://mongo:27017/repmetrics_local?replicaSet=repmetrics
+      APP_ORIGIN: http://127.0.0.1:${REPMETRICS_LOCAL_PORT:-4300}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Set AUTH_JWT_SECRET in your local Compose environment}
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    networks: [default, database]
+    ports:
+      - "127.0.0.1:${REPMETRICS_LOCAL_PORT:-4300}:3001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 15s
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  mongo-data:

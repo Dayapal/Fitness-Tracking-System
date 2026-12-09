@@ -19,7 +19,7 @@ import { createTestDatabaseUri } from "../../tests/database.ts";
 import { createApp } from "../src/app.ts";
 import { createAuthService } from "../src/auth/service.ts";
 import { openDatabase } from "../src/database.ts";
-import { seedDevelopmentCatalog } from "../src/exercises/seed.ts";
+import { importExerciseCatalog } from "../src/exercises/seed.ts";
 import { createExerciseService } from "../src/exercises/service.ts";
 import { createWorkoutService } from "../src/workouts/service.ts";
 
@@ -53,7 +53,7 @@ describe.skipIf(!uri)("workout engine with real MongoDB", () => {
     const auth = await createAuthService(database, randomBytes(32));
     const exercises = await createExerciseService(database);
     const workouts = await createWorkoutService(database);
-    await seedDevelopmentCatalog(database);
+    await importExerciseCatalog(database);
     api = request(
       createApp({
         checkReadiness: async () => true,

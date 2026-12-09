@@ -1,4 +1,4 @@
-import type { AnalyticsActivity } from "@repmetrics/shared/analytics";
+import type { AnalyticsActivity, RecordEvent } from "@repmetrics/shared/analytics";
 import type { ExerciseSnapshot, WorkoutSet, WorkoutSummary } from "@repmetrics/shared/workouts";
 import { Types } from "mongoose";
 import type { ClientSession, Connection, PipelineStage } from "mongoose";
@@ -187,11 +187,21 @@ const projectDayMetrics = Object.fromEntries(
 export function createAnalyticsSource(connection: Connection) {
   if (!connection.db) throw new Error("Analytics requires an open database.");
   const workouts = connection.db.collection("workouts");
+  const users = connection.db.collection<{ _id: Types.ObjectId; evidenceRevision?: number }>(
+    "users",
+  );
   const maxTimeMS = 8_000;
 
   return {
     withSnapshot: <T>(read: (session: ClientSession) => Promise<T>) =>
       connection.getClient().withSession({ snapshot: true }, read),
+    async ownerEvidenceRevision(ownerId: string, session: ClientSession) {
+      const user = await users.findOne(
+        { _id: new Types.ObjectId(ownerId), state: "active" },
+        { projection: { evidenceRevision: 1 }, session },
+      );
+      return user ? (user.evidenceRevision ?? 0) : undefined;
+    },
     days(ownerId: string, window: Window, timezone: string, session?: ClientSession) {
       return workouts
         .aggregate<ActivityDay>(
@@ -288,6 +298,77 @@ export function createAnalyticsSource(connection: Connection) {
         ],
         { maxTimeMS, ...(options.session ? { session: options.session } : {}), batchSize: 64 },
       );
+    },
+    async maximumLoads(ownerId: string, exerciseId?: string): Promise<RecordEvent[]> {
+      const rows = await workouts
+        .aggregate<{
+          _id: Types.ObjectId;
+          best: {
+            workoutId: Types.ObjectId;
+            name: string;
+            completedAt: Date;
+            setId: string;
+            loadGrams: number;
+          };
+        }>(
+          [
+            match(ownerId, {}, exerciseId),
+            { $project: { completedAt: 1, exercises: evidenceEntries(exerciseId, true) } },
+            { $unwind: { path: "$exercises", includeArrayIndex: "entryOrder" } },
+            {
+              $set: {
+                candidate: {
+                  $reduce: {
+                    input: "$exercises.sets",
+                    initialValue: null,
+                    in: {
+                      $cond: [
+                        { $gt: ["$$this.loadGrams", { $ifNull: ["$$value.loadGrams", 0] }] },
+                        "$$this",
+                        "$$value",
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+            { $match: { candidate: { $ne: null } } },
+            {
+              $group: {
+                _id: "$exercises.exerciseId",
+                best: {
+                  $top: {
+                    sortBy: {
+                      "candidate.loadGrams": -1,
+                      completedAt: 1,
+                      _id: 1,
+                      entryOrder: 1,
+                    },
+                    output: {
+                      workoutId: "$_id",
+                      completedAt: "$completedAt",
+                      name: "$exercises.snapshot.name",
+                      setId: "$candidate.setId",
+                      loadGrams: "$candidate.loadGrams",
+                    },
+                  },
+                },
+              },
+            },
+          ],
+          { maxTimeMS },
+        )
+        .toArray();
+      return rows.map(({ _id, best }) => ({
+        exerciseId: _id.toHexString(),
+        exerciseName: best.name,
+        kind: "maxLoad",
+        workoutId: best.workoutId.toHexString(),
+        occurredAt: best.completedAt.toISOString(),
+        value: best.loadGrams,
+        estimated: false,
+        ...(best.setId ? { setId: best.setId } : {}),
+      }));
     },
     async recent(
       ownerId: string,

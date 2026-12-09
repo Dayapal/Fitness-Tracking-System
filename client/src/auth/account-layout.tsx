@@ -1,3 +1,4 @@
+import "@repmetrics/shared/browser-validation";
 import { useLayoutEffect } from "react";
 import { Outlet } from "react-router";
 import { useTheme } from "../ui/theme.tsx";

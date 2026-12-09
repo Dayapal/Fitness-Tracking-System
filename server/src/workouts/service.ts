@@ -26,6 +26,10 @@ import type { WorkoutReceipt, WorkoutRecord } from "./models.ts";
 type RecordEntry = WorkoutRecord["exercises"][number];
 type Operation = WorkoutReceipt["operation"];
 type Filter = QueryFilter<WorkoutRecord>;
+type SummaryFields = Pick<
+  WorkoutRecord,
+  "_id" | "title" | "startedAt" | "completedAt" | "durationSeconds"
+>;
 const receiptLifetime = 24 * 60 * 60 * 1000;
 const cursorSchema = z.strictObject({
   v: z.literal(1),
@@ -50,14 +54,14 @@ function digest(value: unknown) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
-function summary(workout: WorkoutRecord): WorkoutSummary {
+function summary(workout: SummaryFields, exerciseCount: number): WorkoutSummary {
   return {
     id: workout._id.toHexString(),
     title: workout.title,
     startedAt: workout.startedAt.toISOString(),
     completedAt: workout.completedAt?.toISOString() ?? null,
     durationSeconds: workout.durationSeconds ?? null,
-    exerciseCount: workout.exercises.length,
+    exerciseCount,
   };
 }
 
@@ -84,7 +88,7 @@ function serializeEntry(entry: RecordEntry): WorkoutExercise {
 
 export function serializeWorkout(workout: WorkoutRecord): Workout {
   return {
-    ...summary(workout),
+    ...summary(workout, workout.exercises.length),
     status: workout.status,
     revision: workout.revision,
     notes: workout.notes ?? "",
@@ -143,7 +147,11 @@ function pageBoundary(
   };
 }
 
-function paginate(records: WorkoutRecord[], limit: number, scope: string) {
+function paginate<T extends Pick<WorkoutRecord, "_id" | "completedAt">>(
+  records: T[],
+  limit: number,
+  scope: string,
+) {
   const page = records.slice(0, limit);
   const last = page.at(-1);
   const nextCursor =
@@ -503,7 +511,7 @@ export async function createWorkoutService(connection: Connection) {
     const direction = sort === "newest" ? -1 : 1;
     const scope = digest(["history", ownerId, name, exerciseId, from, to, zone, sort]);
     const base: Filter = {
-      ownerId,
+      ownerId: new Types.ObjectId(ownerId),
       status: "completed",
       ...(name
         ? {
@@ -524,13 +532,22 @@ export async function createWorkoutService(connection: Connection) {
         : {}),
     };
     const pageFilter = pageBoundary(cursor, scope, direction);
-    const records = await Workout.find(pageFilter ? { $and: [base, pageFilter] } : base)
-      .sort({ completedAt: direction, _id: direction })
-      .limit(limit + 1)
-      .maxTimeMS(3000)
-      .lean();
+    const records = await Workout.aggregate<SummaryFields & { exerciseCount: number }>([
+      { $match: pageFilter ? { $and: [base, pageFilter] } : base },
+      { $sort: { completedAt: direction, _id: direction } },
+      { $limit: limit + 1 },
+      {
+        $project: {
+          title: 1,
+          startedAt: 1,
+          completedAt: 1,
+          durationSeconds: 1,
+          exerciseCount: { $size: { $ifNull: ["$exercises", []] } },
+        },
+      },
+    ]).option({ maxTimeMS: 3000 });
     const { page, meta } = paginate(records, limit, scope);
-    return { data: page.map(summary), meta };
+    return { data: page.map((row) => summary(row, row.exerciseCount)), meta };
   }
 
   async function performance(

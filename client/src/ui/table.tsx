@@ -29,3 +29,19 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
 export function TableCell({ className, ...props }: ComponentProps<"td">) {
   return <td className={cn("py-3 font-medium wrap-anywhere text-ink", className)} {...props} />;
 }
+
+export function DetailsTable({ caption, rows }: { caption: string; rows: [string, string][] }) {
+  return (
+    <Table>
+      <caption className="sr-only">{caption}</caption>
+      <tbody>
+        {rows.map(([label, text]) => (
+          <TableRow key={label}>
+            <TableHead scope="row">{label}</TableHead>
+            <TableCell>{text}</TableCell>
+          </TableRow>
+        ))}
+      </tbody>
+    </Table>
+  );
+}

@@ -10,6 +10,19 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    optimizeDeps: {
+      // Discover dependencies behind lazy routes before an authenticated page can reload.
+      include: [
+        "@radix-ui/react-dialog",
+        "@repmetrics/shared > zod",
+        "@tanstack/react-query",
+        "chart.js",
+        "react-chartjs-2",
+        "react-hook-form",
+        "zustand",
+        "zustand/vanilla",
+      ],
+    },
     server: {
       host: "127.0.0.1",
       port: 5178,

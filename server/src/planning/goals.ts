@@ -1,4 +1,4 @@
-import type { GoalInput, GoalPatch, GoalsQuery } from "@repmetrics/shared/planning";
+import type { Goal, GoalInput, GoalPatch, GoalsQuery } from "@repmetrics/shared/planning";
 import { Types } from "mongoose";
 import type { ClientSession, Connection } from "mongoose";
 import { createAnalyticsSource } from "../analytics/source.ts";
@@ -29,10 +29,13 @@ export function createGoals(
     return goal;
   }
 
-  async function progress(ownerId: string, rows: GoalRow[], session: ClientSession) {
-    const trackers = rows.map(goalTracker);
+  async function progress(
+    ownerId: string,
+    trackers: ReturnType<typeof goalTracker>[],
+    session: ClientSession,
+  ) {
     const first = trackers[0];
-    if (!first) return trackers;
+    if (!first) return;
     let from = first.from;
     let to = first.to;
     for (const tracker of trackers) {
@@ -42,52 +45,65 @@ export function createGoals(
     for await (const workout of source.evidence(ownerId, { from, to }, "UTC", { session })) {
       for (const tracker of trackers) tracker.add(workout);
     }
-    return trackers;
   }
 
   function get(ownerId: string, id: string) {
     const current = now();
     return source.withSnapshot(async (session) => {
       const row = await find(ownerId, id, session);
-      const [tracker] = await progress(ownerId, [row], session);
-      if (!tracker) throw missing();
+      const tracker = goalTracker(row);
+      await progress(ownerId, [tracker], session);
       return tracker.dto(current);
     });
   }
 
   function list(ownerId: string, query: GoalsQuery) {
     const page = planningPage(query, "goals", ownerId, query.status);
-    const after = page.after;
     const current = now();
     return source.withSnapshot(async (session) => {
-      const rows = await Model.find({
-        ownerId,
-        ...(query.status === "archived"
-          ? { archivedAt: { $ne: null } }
-          : query.status
-            ? { archivedAt: null }
+      const { status } = query;
+      const batchSize =
+        status && status !== "archived" ? Math.max(24, query.limit + 1) : query.limit + 1;
+      const matches: { row: GoalRow; data: Goal }[] = [];
+      let after = page.after;
+      while (matches.length <= query.limit) {
+        const date = after ? new Date(after.sort) : undefined;
+        if (
+          after &&
+          (!date || !Number.isFinite(date.getTime()) || date.toISOString() !== after.sort)
+        )
+          throw new ApiError(400, "INVALID_CURSOR", "Start a new goal list.");
+        const rows = await Model.find({
+          ownerId,
+          ...(status === "archived"
+            ? { archivedAt: { $ne: null } }
+            : status
+              ? { archivedAt: null }
+              : {}),
+          ...(date && after
+            ? { $or: [{ createdAt: { $lt: date } }, { createdAt: date, _id: { $lt: after.id } }] }
             : {}),
-      })
-        .sort({ createdAt: -1, _id: -1 })
-        .maxTimeMS(3_000)
-        .session(session)
-        .lean();
-      const remaining = after
-        ? rows.filter((row) => {
-            const key = goalKey(row);
-            return key.sort < after.sort || (key.sort === after.sort && key.id < after.id);
-          })
-        : rows;
-      const trackers = await progress(
-        ownerId,
-        query.status ? remaining : remaining.slice(0, query.limit + 1),
-        session,
-      );
-      const states = trackers.map((tracker) => ({ row: tracker.goal, data: tracker.dto(current) }));
-      const filtered = query.status
-        ? states.filter(({ data }) => data.status === query.status)
-        : states;
-      const result = page.finish(filtered, ({ row }) => goalKey(row));
+        })
+          .sort({ createdAt: -1, _id: -1 })
+          .limit(batchSize)
+          .maxTimeMS(3_000)
+          .session(session)
+          .lean();
+        const trackers = rows
+          .map(goalTracker)
+          .filter(({ to }) =>
+            status === "active" ? current < to : status === "expired" ? current >= to : true,
+          );
+        await progress(ownerId, trackers, session);
+        for (const tracker of trackers) {
+          const data = tracker.dto(current);
+          if (!status || status === data.status) matches.push({ row: tracker.goal, data });
+        }
+        const last = rows.at(-1);
+        if (!last || rows.length < batchSize) break;
+        after = goalKey(last);
+      }
+      const result = page.finish(matches, ({ row }) => goalKey(row));
       return { data: result.data.map(({ data }) => data), meta: result.meta };
     });
   }

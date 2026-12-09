@@ -1,12 +1,12 @@
 import type { AnalyticsActivity, AnalyticsOverview } from "@repmetrics/shared/analytics";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Card, CardTitle } from "../ui/card.tsx";
 import { cn } from "../ui/classes.ts";
 import { useWorkspaceAccount } from "../workspace/data.tsx";
 import type { DateRange } from "./api.ts";
 import { useActivity } from "./api.ts";
-import { DataTable } from "./graph.tsx";
+import { DataDisclosure, DataTable } from "./graph.tsx";
 import { PanelError, PanelLoading } from "./panels.tsx";
 import { amount, durationLabel, volumeLabel } from "./presentation.ts";
 import { dateLabel, shiftDay } from "./range.tsx";
@@ -65,7 +65,7 @@ function ActivityGrid({
   const group = useId();
   const grid = useRef<HTMLDivElement>(null);
   const selectedCell = useRef<HTMLLabelElement>(null);
-  const trainedDays = days.filter(({ workouts }) => workouts > 0);
+  const trainedDays = useMemo(() => days.filter(({ workouts }) => workouts > 0), [days]);
   const [selected, select] = useState(trainedDays.at(-1)?.date ?? days.at(-1)?.date);
   useLayoutEffect(() => {
     const viewport = grid.current;
@@ -77,9 +77,17 @@ function ActivityGrid({
     else if (mark.left < left + 12) viewport.scrollLeft += mark.left - left - 12;
   }, [selected]);
   const detail = days.find(({ date }) => date === selected);
-  const first = days[0]?.date;
-  const padding = first ? (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7 : 0;
-  const cells = [...Array<null>(padding).fill(null), ...days];
+  const cells = useMemo(() => {
+    const first = days[0]?.date;
+    const padding = first ? (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7 : 0;
+    return [
+      ...Array<null>(padding).fill(null),
+      ...days.map((day) => ({
+        ...day,
+        label: `${dateLabel(day.date, "full")}, ${workoutsLabel(day.workouts)}`,
+      })),
+    ];
+  }, [days]);
   const activeDays = trainedDays.length;
   return (
     <Card aria-label="Workout activity" className="space-y-4">
@@ -154,10 +162,7 @@ function ActivityGrid({
                   <span className="relative" key={index}>
                     {start && (
                       <span className="absolute whitespace-nowrap">
-                        {new Intl.DateTimeFormat(undefined, {
-                          month: "short",
-                          timeZone: "UTC",
-                        }).format(new Date(`${start.date}T00:00:00Z`))}
+                        {dateLabel(start.date, "month")}
                       </span>
                     )}
                   </span>
@@ -168,7 +173,7 @@ function ActivityGrid({
               {cells.map((day, index) => {
                 if (!day)
                   return <span key={`empty-${index}`} aria-hidden="true" className="size-6" />;
-                const name = `${dateLabel(day.date, "full")}, ${workoutsLabel(day.workouts)}`;
+                const name = day.label;
                 return (
                   <label
                     key={day.date}
@@ -214,10 +219,7 @@ function ActivityGrid({
           )}
         </div>
       )}
-      <details className="border-t border-border pt-2">
-        <summary className="w-fit cursor-pointer rounded text-sm font-semibold text-accent leading-9">
-          View daily data
-        </summary>
+      <DataDisclosure label="View daily data">
         <DataTable
           title="Daily workout activity"
           headers={["Day", "Workouts", "Training time", "Volume"]}
@@ -231,7 +233,7 @@ function ActivityGrid({
             ],
           }))}
         />
-      </details>
+      </DataDisclosure>
     </Card>
   );
 }

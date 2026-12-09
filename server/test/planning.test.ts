@@ -21,7 +21,7 @@ import { createTestDatabaseUri } from "../../tests/database.ts";
 import { createApp } from "../src/app.ts";
 import { createAuthService } from "../src/auth/service.ts";
 import { openDatabase } from "../src/database.ts";
-import { seedDevelopmentCatalog } from "../src/exercises/seed.ts";
+import { importExerciseCatalog } from "../src/exercises/seed.ts";
 import { createExerciseService } from "../src/exercises/service.ts";
 import { createPlanningService } from "../src/planning/service.ts";
 import { validateGoalWindow } from "../src/planning/progress.ts";
@@ -76,7 +76,7 @@ describe.skipIf(!uri)("planning with real MongoDB", () => {
       workouts,
       () => new Date("2025-03-16T20:00:00Z"),
     );
-    await seedDevelopmentCatalog(database);
+    await importExerciseCatalog(database);
     api = request(
       createApp({
         checkReadiness: async () => true,
@@ -110,6 +110,57 @@ describe.skipIf(!uri)("planning with real MongoDB", () => {
       .expect(201);
     return authResponseSchema.parse(result.body).data;
   }
+
+  it(
+    "fills filtered goal pages past a scan batch without losing tied creation times",
+    async () => {
+      const account = await register();
+      if (!database) throw new Error("Missing integration database.");
+      const ownerId = new Types.ObjectId(account.user.id);
+      const older = new Date("2025-03-10T06:00:00Z");
+      const newer = new Date("2025-03-11T06:00:00Z");
+      const matching = Array.from({ length: 3 }, () => ({
+        ...weekly,
+        _id: new Types.ObjectId(),
+        ownerId,
+        timezone: "UTC",
+        createdAt: older,
+        archivedAt: null,
+        windowStart: "2025-03-10",
+        windowEndExclusive: "2025-03-17",
+      }));
+      await database.collection("goals").insertMany([
+        ...matching,
+        ...Array.from({ length: 30 }, () => ({
+          ...weekly,
+          _id: new Types.ObjectId(),
+          ownerId,
+          timezone: "UTC",
+          createdAt: newer,
+          archivedAt: null,
+        })),
+      ]);
+      const list = async (cursor?: string) =>
+        goalsResponseSchema.parse(
+          (
+            await api
+              .get("/api/v1/goals")
+              .auth(account.accessToken, { type: "bearer" })
+              .query({ status: "active", limit: 2, ...(cursor ? { cursor } : {}) })
+              .expect(200)
+          ).body,
+        );
+      const first = await list();
+      expect(first.data).toHaveLength(2);
+      expect(first.meta.nextCursor).toBeTruthy();
+      const second = await list(first.meta.nextCursor ?? undefined);
+      expect(second.meta.hasMore).toBe(false);
+      expect([...first.data, ...second.data].map(({ id }) => id)).toEqual(
+        matching.map(({ _id }) => _id.toHexString()).reverse(),
+      );
+    },
+    testTimeout,
+  );
 
   it(
     "copies curated starters, enforces ownership and revisions, and starts a single ordered draft across request retries",

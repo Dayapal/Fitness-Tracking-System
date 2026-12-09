@@ -39,7 +39,7 @@ test("starts an ordered template, tracks goal completion, and opens achievement 
   );
 
   await navigate("Templates");
-  await page.getByRole("button", { name: "Copy Full Body" }).click();
+  await page.getByRole("button", { name: "Copy starter Full Body" }).click();
   await page.getByRole("link", { name: "Open template Full Body" }).click();
   await page.getByLabel("Template name").fill("Repeat circuit");
   await page.getByLabel("Folder").fill("Training");

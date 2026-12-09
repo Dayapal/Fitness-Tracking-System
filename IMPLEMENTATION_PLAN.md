@@ -55,3 +55,19 @@ Extend the auth service, shared account schemas, and workspace settings. Use a M
 ## Phase 10 implementation notes
 
 Review Express middleware, routes, environment validation, auth/session code, private data queries, and the compiled client. Keep the existing stack. Verify browser and API behavior, bounded requests, safe diagnostics, JWT and cookie policy, and owner isolation against the loopback replica set. Run dependency advisory checks on both the full workspace and runtime packages. Record ingress and operational gaps in the audit notes.
+
+## Phase 11 implementation notes
+
+Measure the compiled Phase 10 push and the Phase 11 build against the same synthetic history with a 2,000-workout owner. Inspect cold route resources, repeated API requests, and execution plans. Preserve cursor order, owner scope, and record evidence. Prefer projections, bounded pages, and existing client caching ahead of adding storage or runtime dependencies.
+
+## Phase 12 implementation notes
+
+Extend the existing test suites with focused contract and component checks, a real unseeded database case, and a registration-through-logout browser journey. Use axe with keyboard and responsive assertions at representative screens. Run the browser regression against the dev proxy and compiled same-origin app with isolated fixture databases. Fix verified defects and document unaudited environments.
+
+## Phase 13 implementation notes
+
+Use the pinned Node version and MongoDB release for the multi-stage image, local Compose services, and hosted CI fixture. Keep the development database on a private Compose network with a persistent volume. Use the existing live and ready endpoints for rollout checks. Validate the workflow and rehearse the documented backup, restore, and compatible-image rollback in an isolated environment. Configure hosted environments only after approval.
+
+## Phase 14 implementation notes
+
+Review dependency use, source reachability, screens, ownership, and analytics with the pinned stack. Compare the Express routes with OpenAPI and run the complete database-backed suite. Verify the curated catalog import in an isolated release-mode database. Use the compiled app and clearly labeled synthetic workouts for portfolio screenshots. Record hosted and assistive-technology verification limits.

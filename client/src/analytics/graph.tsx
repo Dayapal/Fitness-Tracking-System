@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { ReactNode } from "react";
 import { Card, CardTitle } from "../ui/card.tsx";
 
@@ -72,15 +72,23 @@ export function ChartPanel({
             {empty}
           </p>
         ))}
-      {table && (
-        <details className="border-t border-border pt-2">
-          <summary className="w-fit cursor-pointer rounded text-sm font-semibold text-accent leading-9">
-            View chart data
-          </summary>
-          {table}
-        </details>
-      )}
+      {table && <DataDisclosure label="View chart data">{table}</DataDisclosure>}
     </Card>
+  );
+}
+
+export function DataDisclosure({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="border-t border-border pt-2"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="w-fit cursor-pointer rounded text-sm font-semibold text-accent leading-9">
+        {label}
+      </summary>
+      {open && children}
+    </details>
   );
 }
 

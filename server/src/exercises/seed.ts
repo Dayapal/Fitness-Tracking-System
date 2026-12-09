@@ -1,12 +1,15 @@
 import { exerciseInputSchema } from "@repmetrics/shared";
 import type { Connection } from "mongoose";
-import { developmentCatalog } from "./catalog.ts";
+import { exerciseCatalog } from "./catalog.ts";
 import { initializeExerciseModel, normalizeExerciseName } from "./model.ts";
 
-export async function seedDevelopmentCatalog(connection: Connection) {
+export async function importExerciseCatalog(
+  connection: Connection,
+  mode: "development" | "reference" = "development",
+) {
   const keys = new Set<string>();
   const names = new Set<string>();
-  const records = developmentCatalog.map(({ catalogKey, ...input }) => {
+  const records = exerciseCatalog.map(({ catalogKey, ...input }) => {
     const exercise = exerciseInputSchema.parse(input);
     const normalizedName = normalizeExerciseName(exercise.name);
     if (
@@ -22,14 +25,25 @@ export async function seedDevelopmentCatalog(connection: Connection) {
   });
 
   const Exercise = await initializeExerciseModel(connection);
-  const result = await Exercise.bulkWrite(
-    records.map(({ catalogKey, ...fields }) => ({
+  const when = new Date();
+  const operations = records.map(({ catalogKey, ...fields }) => {
+    const identity = { catalogKey, ownerId: null, archivedAt: null };
+    return {
       updateOne: {
         filter: { catalogKey, ownerId: null },
-        update: { $set: fields, $setOnInsert: { catalogKey, ownerId: null, archivedAt: null } },
+        update:
+          mode === "reference"
+            ? { $setOnInsert: { ...identity, ...fields, createdAt: when, updatedAt: when } }
+            : { $set: fields, $setOnInsert: identity },
         upsert: true,
       },
-    })),
-  );
+    };
+  });
+  const result =
+    mode === "reference"
+      ? await connection.transaction((session) =>
+          Exercise.bulkWrite(operations, { session, timestamps: false }),
+        )
+      : await Exercise.bulkWrite(operations);
   return { total: records.length, inserted: result.upsertedCount };
 }

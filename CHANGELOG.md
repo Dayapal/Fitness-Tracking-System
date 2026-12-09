@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-07 · Phase 14
+
+- Added an explicit production reference-catalog import that inserts missing shared exercises in one transaction and preserves existing records.
+- Corrected the accessible names of starter-copy buttons and added WebKit as a selectable browser test engine.
+- Finished the portfolio README with screenshots of the compiled app and documented the final release audit.
+
+## 2026-12-06 · Phase 13
+
+- Added a multi-stage production image and a local Compose stack with a private, persistent MongoDB replica set.
+- Added GitHub Actions jobs for the locked install, lint, types, tests, production build, and container health checks.
+- Added production environment settings and a runbook for database setup, releases, monitoring, backup, restore, and rollback.
+
+## 2026-12-06 · Phase 12
+
+- Added regression coverage for empty databases, workout measurement contracts, calendar boundaries, and accessible training components.
+- Added a registration-through-sign-out browser journey and automated accessibility checks. The account-menu button now includes its visible initials in its accessible name.
+- Added Playwright options for the compiled same-origin app and Firefox.
+- Pre-bundled lazy-route dependencies at Vite startup to reduce development page reloads.
+- Reopened templates now use the saved revision and field values even while a detail refetch is pending.
+
+## 2026-12-06 · Phase 11
+
+- Deferred schema initialization and chart table rendering and removed the redundant post-authentication profile request.
+- Projected workout summaries in MongoDB, bounded goal page reads, and moved current maximum-load selection into the aggregation pipeline.
+- Reused computed overview results by owner and evidence revision. Added a repeatable loopback benchmark for API timings, Chromium resources, and query plans.
+
 ## 2026-12-06 · Phase 10
 
 - Added early browser-origin checks, a stricter content policy, and bounded HTTP request receipt.

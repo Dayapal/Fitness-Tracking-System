@@ -69,10 +69,13 @@ Route links appear with implemented destinations. Async views distinguish loadin
 - Local shadcn/ui-style components use Radix for slot composition, dialog focus management, and dropdown keyboard controls. Use the shared button, field, card, and table components across routes. Lucide supplies the icons.
 - Use the system sans stack and tighter display tracking on the landing hero. The hero uses an original ImageGen photograph stored locally as WebP. The workspace uses semantic page, surface, card, accent, selected, border, and control colors.
 - Use the desktop sidebar collapse button or the mobile navigation dialog. The account menu exposes profile, preferences, and sign-out. The appearance menu applies and saves theme changes. Empty activity uses explanatory text, with no sample workout counts or graphs.
+- Include the visible initials in the account menu button's accessible name. The browser journey checks that Enter opens mobile navigation and Escape closes it and returns focus. It also scans representative public and private screens with axe.
 
 ## Phase 4 exercise library
 
 The library uses a text-led card grid with primary muscle, equipment, difficulty, and measurement. Search and filters stay in the URL. The detail view separates original exercise cues from the metadata table. Custom forms show the primary muscle and optional secondary muscle choices separately, and archive uses a keyboard-accessible confirmation dialog.
+
+Starter routines pair a descriptive heading with a visible **Copy starter** action. Keep that action text in the accessible name and append the routine name so users can distinguish each button.
 
 ## Phase 5 workout tracking
 
@@ -86,7 +89,7 @@ The training overview opens with a workout action, a reporting period, and six n
 
 Date presets use 7, 30, 90, or 365 days. Custom date fields include both selected days, and the period shows the account time zone. The calendar grid uses keyboard-operable date radios with names that include the date and workout count. The selected date exposes elapsed time, volume, and a link to its sessions.
 
-Charts use the light and dark workspace palettes and tooltips. A dashed line and distinct point style distinguish estimated strength and rolling volume. Tables offer the underlying values and links to source workouts. Chart drawing uses a dedicated responsive canvas region without animation. [Chart.js responsive canvases](https://www.chartjs.org/docs/latest/configuration/responsive.html) · [Chart.js tree shaking](https://react-chartjs-2.js.org/docs/migration-to-v4/)
+Charts use the light and dark workspace palettes and tooltips. A dashed line and distinct point style distinguish estimated strength and rolling volume. Tables offer the underlying values and links to source workouts when their disclosures open. Chart drawing uses a dedicated responsive canvas region without animation. [Chart.js responsive canvases](https://www.chartjs.org/docs/latest/configuration/responsive.html) · [Chart.js tree shaking](https://react-chartjs-2.js.org/docs/migration-to-v4/)
 
 ## Phase 8 templates and goals
 

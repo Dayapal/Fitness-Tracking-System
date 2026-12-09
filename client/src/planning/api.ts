@@ -75,7 +75,7 @@ export function useStarters() {
 export function useTemplate(id?: string) {
   const { ownerId, accessToken } = useWorkspaceAccount();
   return useQuery({
-    queryKey: [...planningKeys.templates(ownerId), id],
+    queryKey: planningKeys.template(ownerId, id),
     enabled: Boolean(id),
     queryFn: async ({ signal }) =>
       (await parse(accessToken, templatePath(id ?? ""), templateResponseSchema, { signal })).data,

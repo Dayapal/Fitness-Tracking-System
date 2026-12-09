@@ -1,3 +1,4 @@
+import "@repmetrics/shared/browser-validation";
 import { App } from "../App.tsx";
 import { Brand } from "../ui/brand.tsx";
 import { ThemeMenu } from "../ui/theme.tsx";

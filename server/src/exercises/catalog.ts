@@ -1,7 +1,7 @@
 import type { ExerciseInput } from "@repmetrics/shared";
 
-// Original setup and movement cues for the development catalog.
-export const developmentCatalog = [
+// Original setup and movement cues for the shared reference catalog.
+export const exerciseCatalog = [
   {
     catalogKey: "barbell-bench-press",
     name: "Barbell Bench Press",

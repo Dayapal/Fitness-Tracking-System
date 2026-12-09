@@ -17,9 +17,9 @@ import { StrengthPanel } from "../analytics/strength.tsx";
 import { useAuth } from "../auth/session.tsx";
 import { Button } from "../ui/button.tsx";
 import { Card, CardTitle } from "../ui/card.tsx";
+import { DetailsTable } from "../ui/table.tsx";
 import { useActiveWorkout } from "../workouts/api.ts";
 import { useWorkspaceAccount } from "./data.tsx";
-import { DetailsTable } from "./profile.tsx";
 
 const DashboardGoals = lazy(() => import("../planning/dashboard-goals.tsx"));
 
@@ -72,71 +72,68 @@ export function DashboardPage() {
           retry={() => void query.refetch()}
         />
       ) : (
-        data && (
-          <>
-            <Kpis data={data} units={preferences.units} />
-            <Suspense fallback={<PanelLoading title="goal progress" />}>
-              <DashboardGoals />
-            </Suspense>
-            {data.totals.workouts > 0 && (
-              <>
-                <TrainingTrends data={data} units={preferences.units} bucket={bucket} />
-                <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-                  <StrengthPanel
-                    range={filters.range}
-                    {...(exercise ? { exerciseId: exercise } : {})}
-                    onExercise={(id) => filters.update({ exercise: id })}
-                    link={filters.link("/app/analytics/strength", exercise ? { exercise } : {})}
-                  />
-                  <MuscleDistribution
-                    data={data.muscleSummary}
-                    units={preferences.units}
-                    link={filters.link("/app/analytics/muscles")}
-                  />
-                </div>
-              </>
-            )}
-            {(data.totals.workouts > 0 || data.previousPeriod.workouts.prior > 0) && (
+        data && <Kpis data={data} units={preferences.units} />
+      )}
+      <Suspense fallback={<PanelLoading title="goal progress" />}>
+        <DashboardGoals />
+      </Suspense>
+      {data && !query.isError && (
+        <>
+          {data.totals.workouts > 0 && (
+            <>
+              <TrainingTrends data={data} units={preferences.units} bucket={bucket} />
               <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-                <ActivityPanel
+                <StrengthPanel
                   range={filters.range}
-                  consistency={data.consistency}
-                  link={filters.link("/app/calendar")}
+                  {...(exercise ? { exerciseId: exercise } : {})}
+                  onExercise={(id) => filters.update({ exercise: id })}
+                  link={filters.link("/app/analytics/strength", exercise ? { exercise } : {})}
                 />
-                <Comparison data={data} units={preferences.units} />
+                <MuscleDistribution
+                  data={data.muscleSummary}
+                  units={preferences.units}
+                  link={filters.link("/app/analytics/muscles")}
+                />
               </div>
-            )}
-            <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-              <RecentWorkouts
-                data={data}
-                history={`/app/workouts?from=${filters.range.from}&to=${filters.range.to}`}
+            </>
+          )}
+          {(data.totals.workouts > 0 || data.previousPeriod.workouts.prior > 0) && (
+            <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+              <ActivityPanel
+                range={filters.range}
+                consistency={data.consistency}
+                link={filters.link("/app/calendar")}
               />
-              <Card aria-label="Workspace preferences">
-                <CardTitle>Workspace preferences</CardTitle>
-                <DetailsTable
-                  caption="Workspace preferences"
-                  rows={[
-                    [
-                      "Weight units",
-                      preferences.units === "metric" ? "Kilograms (kg)" : "Pounds (lb)",
-                    ],
-                    ["Time zone", preferences.timezone.replaceAll("_", " ")],
-                    [
-                      "Appearance",
-                      preferences.theme[0]?.toUpperCase() + preferences.theme.slice(1),
-                    ],
-                  ]}
-                />
-                <Link
-                  className="mt-3 inline-flex min-h-10 items-center rounded text-sm font-semibold text-accent hover:underline"
-                  to="/app/settings"
-                >
-                  Edit preferences
-                </Link>
-              </Card>
+              <Comparison data={data} units={preferences.units} />
             </div>
-          </>
-        )
+          )}
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+            <RecentWorkouts
+              data={data}
+              history={`/app/workouts?from=${filters.range.from}&to=${filters.range.to}`}
+            />
+            <Card aria-label="Workspace preferences">
+              <CardTitle>Workspace preferences</CardTitle>
+              <DetailsTable
+                caption="Workspace preferences"
+                rows={[
+                  [
+                    "Weight units",
+                    preferences.units === "metric" ? "Kilograms (kg)" : "Pounds (lb)",
+                  ],
+                  ["Time zone", preferences.timezone.replaceAll("_", " ")],
+                  ["Appearance", preferences.theme[0]?.toUpperCase() + preferences.theme.slice(1)],
+                ]}
+              />
+              <Link
+                className="mt-3 inline-flex min-h-10 items-center rounded text-sm font-semibold text-accent hover:underline"
+                to="/app/settings"
+              >
+                Edit preferences
+              </Link>
+            </Card>
+          </div>
+        </>
       )}
     </div>
   );

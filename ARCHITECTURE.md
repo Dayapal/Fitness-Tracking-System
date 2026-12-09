@@ -1,6 +1,6 @@
 # RepMetrics architecture
 
-See [progress](PROGRESS.md) for implementation status and the [test report](TEST_REPORT.md) for the Phase 10 security review.
+See [progress](PROGRESS.md) for implementation status and the [test report](TEST_REPORT.md) for security and performance evidence.
 
 ## Components and data flow
 
@@ -16,11 +16,11 @@ flowchart LR
 - `client` owns routing, chart rendering, forms, and interactions. TanStack Query manages remote state. Zustand holds transient UI state and owner-keyed pending draft recovery. React Hook Form and shared Zod contracts validate forms and normalize inputs at the UI boundary. Auth credentials live in memory and HTTP-only cookies.
 - The appearance provider applies light, dark, or system mode through semantic CSS tokens. A signed-in user's preference is authoritative. The account route checks authentication and onboarding before rendering the workspace.
 - The exercise library and workout pages share an in-memory TanStack Query client scoped to the signed-in owner. Query keys include the owner and resource filters or ID. Writes update or invalidate relevant entries, and leaving the account scope clears the cache.
-- Exercise reads scope queries to the global catalog and current owner. Mutations use the authenticated owner and reject shared records. The catalog seed is an explicit development import with stable keys. Workout snapshots retain archived exercise names and measurements.
+- Exercise reads scope queries to the global catalog and current owner. Mutations use the authenticated owner and reject shared records. The development seed can refresh the original reference records. The explicit release import inserts missing catalog keys transactionally and preserves existing IDs and fields. Workout snapshots retain archived exercise names and measurements.
 - `server` owns authorization, persistence, and analytics. Express route modules parse requests and delegate to domain services. Mongoose models stay server-side. Assemble the Express app separately from process startup so Supertest can exercise it without binding a listening port.
 - `shared` contains transport-level schemas, enumerations, and unit conversion helpers. It has no browser-only, server-only, or database dependencies. Analytics business rules live in the API.
 - Express serves the Vite build and `/api/v1` on one origin, intended for use behind HTTPS ingress in production. Local Vite proxies `/api`. API 404s return JSON. Startup validates environment variables and exits if a configured MongoDB connection cannot open. Liveness is process-only, and readiness runs a bounded MongoDB ping while connected. Shutdown drains requests and closes the MongoDB client.
-- GitHub Actions runs locked installs, lint, types, unit and integration checks, build, and Playwright against a dedicated test replica set. Containerization uses multi-stage images, non-root application processes, persistent MongoDB storage, and health checks. The deployment runbook will cover secret injection, alerts, backups, restore drills, and rollback.
+- The GitHub Actions workflow specifies locked installs, lint, types, unit and integration checks, build, compiled Playwright, and a Compose smoke check. The multi-stage image serves the built client and API as a non-root user. Local Compose initializes a private replica set with persistent storage before starting the app. The image checks database readiness. [Deployment runbook](docs/DEPLOYMENT.md)
 
 ## Workout lifecycle and consistency
 
@@ -51,11 +51,19 @@ Overview uses one snapshot read session for daily aggregates, recent workouts, s
 
 The client parses analytics responses with the shared schemas and scopes TanStack Query keys to the signed-in account and selected filters. Completion, completed edits, and deletion invalidate those analytics queries. Date filters live in the URL and display conversion uses the preferred weight unit. Chart.js loads through a separate browser chunk. HTML summaries and tables expose data and evidence links independently of the canvas.
 
+Phase 11 keeps schema initialization in lazy routes that use it. Session restoration and sign-in use the validated user already returned by the auth endpoint. Dashboard goals load alongside the analytics overview. Chart and calendar tables enter the document when opened, and charts reuse labels and trend rendering when their inputs stay stable.
+
+The overview cache stores at most 32 computed responses per process for up to two minutes. Cache keys include the account, normalized date range, time zone, grouping, and local day. Each read checks the active owner's evidence revision inside the same snapshot used for a fresh calculation. Independent API instances read that revision from MongoDB. Public HTTP caching remains disabled for API responses.
+
+Workout history projects summary fields and the exercise count after the indexed page limit. Current maximum loads use each entry's first heaviest eligible set and group by exercise with stable workout and entry ordering. This preserves the source workout and set retained by chronological replay. [MongoDB aggregation optimization](https://www.mongodb.com/docs/manual/core/aggregation-pipeline-optimization/)
+
 ## Templates, goals, and achievement evidence
 
 Templates save ordered exercise IDs and bounded set defaults. A stored exercise label remains visible if its source is archived. The workout transaction resolves the current exercise, writes a fresh draft and request receipt, and enforces the one-draft rule. Starter definitions use catalog keys and become editable templates when copied.
 
 Goal trackers read owner-scoped completed workout evidence. Compare completion instants to UTC boundaries derived from each goal's captured time zone. Evaluate frequency from sessions, consistency from distinct local dates, monthly volume from weighted sets, and exercise goals from their best applicable set. Keep the first crossing time and set where applicable. Recompute after source changes.
+
+Goal lists seek from the existing creation time and ID cursor in MongoDB. Derived status filters scan bounded batches until the page is full or the list ends. Active and expired filters skip workout calculations for windows that cannot have the requested status.
 
 Achievements use one record award per exercise and workout with a strict improvement, one award per reached goal, and the first occurrence of each UTC streak milestone at 3, 7, 14, and 30 days. A projection rebuild reads one snapshot, fences on the account's evidence revision, and upserts unique award keys. It removes stale awards in the same transaction. Concurrent workout or goal writes move the evidence revision on the same account document so the transaction retries. [MongoDB transactions](https://www.mongodb.com/docs/drivers/node/current/crud/transactions/) · [MongoDB unique indexes](https://www.mongodb.com/docs/manual/core/index-unique/)
 

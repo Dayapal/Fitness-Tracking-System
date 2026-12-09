@@ -155,7 +155,7 @@ function StarterList({ ownerId, accessToken }: { ownerId: string; accessToken: s
               <Button
                 className="w-fit"
                 variant="secondary"
-                aria-label={`Copy ${starter.name}`}
+                aria-label={`Copy starter ${starter.name}`}
                 disabled={!starter.available || copy.isPending}
                 onClick={() => copy.mutate(starter.key)}
               >

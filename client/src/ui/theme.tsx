@@ -1,4 +1,3 @@
-import { themeSchema } from "@repmetrics/shared";
 import type { Theme } from "@repmetrics/shared";
 import { Laptop, Moon, Sun } from "lucide-react";
 import { createContext, useContext, useLayoutEffect, useState } from "react";
@@ -7,18 +6,22 @@ import { Button } from "./button.tsx";
 import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./menu.tsx";
 
 const storageKey = "repmetrics-theme";
+const themes = [
+  { value: "light", label: "Light", Icon: Sun },
+  { value: "dark", label: "Dark", Icon: Moon },
+  { value: "system", label: "System", Icon: Laptop },
+] as const;
 const appearance = createContext<{ theme: Theme; selectTheme: (theme: Theme) => void } | null>(
   null,
 );
 
 function readTheme(): Theme {
   try {
-    const value = themeSchema.safeParse(window.localStorage.getItem(storageKey));
-    if (value.success) return value.data;
+    const stored = window.localStorage.getItem(storageKey);
+    return themes.find(({ value }) => value === stored)?.value ?? "system";
   } catch {
     return "system";
   }
-  return "system";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -43,12 +46,6 @@ export function useTheme() {
   return context;
 }
 
-const themes = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
-  { value: "system", label: "System", Icon: Laptop },
-] as const;
-
 export function ThemeMenu({ onChoose }: { onChoose?: (theme: Theme) => void }) {
   const { theme, selectTheme } = useTheme();
   const Current = themes.find((choice) => choice.value === theme)?.Icon ?? Laptop;
@@ -63,8 +60,8 @@ export function ThemeMenu({ onChoose }: { onChoose?: (theme: Theme) => void }) {
         <MenuRadioGroup
           value={theme}
           onValueChange={(value) => {
-            const parsed = themeSchema.safeParse(value);
-            if (parsed.success && parsed.data !== theme) (onChoose ?? selectTheme)(parsed.data);
+            const choice = themes.find((item) => item.value === value);
+            if (choice && choice.value !== theme) (onChoose ?? selectTheme)(choice.value);
           }}
         >
           {themes.map(({ value, label, Icon }) => (

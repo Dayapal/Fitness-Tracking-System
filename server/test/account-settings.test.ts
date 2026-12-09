@@ -11,7 +11,7 @@ import { digestToken } from "../src/auth/credentials.ts";
 import { purgeDeletedAccounts } from "../src/auth/deletion.ts";
 import { createAuthService } from "../src/auth/service.ts";
 import { openDatabase } from "../src/database.ts";
-import { seedDevelopmentCatalog } from "../src/exercises/seed.ts";
+import { importExerciseCatalog } from "../src/exercises/seed.ts";
 import { createExerciseService } from "../src/exercises/service.ts";
 import type { ExerciseService } from "../src/exercises/service.ts";
 import { createPlanningService } from "../src/planning/service.ts";
@@ -46,7 +46,7 @@ describe.skipIf(!uri)("account settings with a real MongoDB replica set", () => 
     exercises = await createExerciseService(database);
     workouts = await createWorkoutService(database);
     planning = await createPlanningService(database, workouts);
-    await seedDevelopmentCatalog(database);
+    await importExerciseCatalog(database);
     api = request(
       createApp({
         checkReadiness: async () => true,

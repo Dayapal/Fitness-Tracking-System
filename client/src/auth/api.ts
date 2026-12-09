@@ -50,11 +50,7 @@ async function requestSession(path: string, input?: LoginInput | RegisterInput):
       : {}),
   });
   const { data } = authResponseSchema.parse(await response.json());
-  const profile = await request("/users/me", {
-    headers: { Authorization: `Bearer ${data.accessToken}` },
-  });
-  const { data: user } = userResponseSchema.parse(await profile.json());
-  return { ...data, user };
+  return data;
 }
 
 let sessionQueue: Promise<void> = Promise.resolve();

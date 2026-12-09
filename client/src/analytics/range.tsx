@@ -34,11 +34,22 @@ export function localDay(timezone: string) {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
-export function dateLabel(value: string, style: "full" | "medium" | "short" = "medium") {
-  return new Intl.DateTimeFormat(undefined, {
-    timeZone: "UTC",
-    ...(style === "short" ? { month: "short", day: "numeric" } : { dateStyle: style }),
-  }).format(utcDate(value));
+type DateLabelStyle = "full" | "medium" | "short" | "month";
+const dateLabels = new Map<DateLabelStyle, Intl.DateTimeFormat>();
+
+export function dateLabel(value: string, style: DateLabelStyle = "medium") {
+  let formatter = dateLabels.get(style);
+  if (!formatter) {
+    const fields: Intl.DateTimeFormatOptions =
+      style === "short"
+        ? { month: "short", day: "numeric" }
+        : style === "month"
+          ? { month: "short" }
+          : { dateStyle: style };
+    formatter = new Intl.DateTimeFormat(undefined, { timeZone: "UTC", ...fields });
+    dateLabels.set(style, formatter);
+  }
+  return formatter.format(utcDate(value));
 }
 
 function validRange(from: string, to: string) {

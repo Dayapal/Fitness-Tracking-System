@@ -19,13 +19,13 @@ import { createTestDatabaseUri } from "../../tests/database.ts";
 import { createApp } from "../src/app.ts";
 import { createAuthService } from "../src/auth/service.ts";
 import { openDatabase } from "../src/database.ts";
-import { developmentCatalog } from "../src/exercises/catalog.ts";
+import { exerciseCatalog } from "../src/exercises/catalog.ts";
 import { normalizeExerciseName } from "../src/exercises/model.ts";
-import { seedDevelopmentCatalog } from "../src/exercises/seed.ts";
+import { importExerciseCatalog } from "../src/exercises/seed.ts";
 import { createExerciseService } from "../src/exercises/service.ts";
 
 it("ships a unique, valid development catalog covering every supported group and measurement", () => {
-  const entries = developmentCatalog.map(({ catalogKey, ...input }) => ({
+  const entries = exerciseCatalog.map(({ catalogKey, ...input }) => ({
     key: catalogKey,
     ...exerciseInputSchema.parse(input),
   }));
@@ -84,7 +84,7 @@ describe.skipIf(!uri)("exercise library with real MongoDB", () => {
     if (!database) throw new Error("Missing integration database.");
     const auth = await createAuthService(database, randomBytes(32));
     const exercises = await createExerciseService(database);
-    expect(await seedDevelopmentCatalog(database)).toEqual({ total: 59, inserted: 59 });
+    expect(await importExerciseCatalog(database)).toEqual({ total: 59, inserted: 59 });
     api = request(
       createApp({
         checkReadiness: async () => true,
@@ -195,7 +195,7 @@ describe.skipIf(!uri)("exercise library with real MongoDB", () => {
     expect(new Set(seen.map((entry) => entry.id)).size).toBe(59);
     const names = seen.map((entry) => normalizeExerciseName(entry.name));
     expect(names).toEqual([...names].sort());
-    expect(await seedDevelopmentCatalog(database)).toEqual({ total: 59, inserted: 0 });
+    expect(await importExerciseCatalog(database)).toEqual({ total: 59, inserted: 0 });
     expect(
       exerciseListResponseSchema
         .parse((await getPage().expect(200)).body)
@@ -248,6 +248,16 @@ describe.skipIf(!uri)("exercise library with real MongoDB", () => {
       (await add(first, custom).expect(201)).body,
     ).data;
     expect(recreated.id).not.toBe(entry.id);
+  });
+
+  it("leaves existing reference and private rows intact when running the release import", async () => {
+    if (!database) throw new Error("Missing integration database.");
+    const collection = database.collection("exercises");
+    const read = () => collection.find({}).sort({ _id: 1 }).toArray();
+    const before = await read();
+    expect(before.some(({ ownerId }) => ownerId != null)).toBe(true);
+    expect(await importExerciseCatalog(database, "reference")).toEqual({ total: 59, inserted: 0 });
+    expect(await read()).toEqual(before);
   });
 
   it("lets both accounts read the shared catalog and rejects edits or archives", async () => {

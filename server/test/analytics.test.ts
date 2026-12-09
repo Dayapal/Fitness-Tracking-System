@@ -417,6 +417,15 @@ describe.skipIf(!uri)("analytics with real MongoDB", () => {
           }),
         ]),
       );
+      const projectedMax = recordsResponseSchema.parse(
+        (await get("/records", owner, { exerciseId, kind: "maxLoad" }).expect(200)).body,
+      );
+      expect(projectedMax.data).toEqual(current.filter(({ kind }) => kind === "maxLoad"));
+      expect(
+        recordsResponseSchema.parse(
+          (await get("/records", outsider, { exerciseId, kind: "maxLoad" }).expect(200)).body,
+        ).data,
+      ).toEqual([expect.objectContaining({ kind: "maxLoad", value: 200_000 })]);
       const filter = { ...range, exerciseId, limit: 5 };
       const first = recordsResponseSchema.parse(
         (await get("/records/timeline", owner, filter).expect(200)).body,

@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REPMETRICS_TEST_MONGODB_URI: mongodb://127.0.0.1:37017/?replicaSet=repmetrics
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Lint and formatting
+        run: |
+          npm run lint
+          npm run format:check
+      - name: Type check
+        run: npm run typecheck
+      - name: Start an isolated MongoDB replica set
+        run: |
+          docker run --detach --rm --name repmetrics-ci-db \
+            --publish 127.0.0.1:37017:37017 \
+            mongo:8.2.5@sha256:60aa240412f473f672ec8b282fd5651aa156dcc7a220f81f5381ce768ccc3167 \
+            mongod --replSet repmetrics --bind_ip_all --port 37017
+          for attempt in {1..30}; do
+            if docker exec repmetrics-ci-db mongosh --port 37017 --quiet --norc \
+              --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)' >/dev/null 2>&1; then
+              npm run db:init
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "MongoDB did not become reachable" >&2
+          exit 1
+      - name: Unit, component, and API tests
+        run: npm test -- --pool=threads --maxWorkers=1 --hookTimeout=45000 --testTimeout=45000
+      - name: Build the production app
+        run: npm run build
+      - name: Install browser engines
+        run: npx playwright install --with-deps chromium firefox
+      - name: Chromium regression against the compiled app
+        env:
+          REPMETRICS_E2E_MODE: compiled
+        run: npx playwright test --workers=1 --timeout=150000
+      - name: Firefox journey and readiness
+        env:
+          REPMETRICS_E2E_MODE: compiled
+          REPMETRICS_E2E_BROWSER: firefox
+        run: npx playwright test tests/e2e/journey.spec.ts tests/e2e/health.spec.ts --workers=1 --timeout=150000
+      - name: Stop the CI replica set
+        if: always()
+        run: |
+          if docker container inspect repmetrics-ci-db >/dev/null 2>&1; then
+            docker stop repmetrics-ci-db
+          fi
+
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: repmetrics-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and check the Compose stack
+        run: |
+          AUTH_JWT_SECRET="$(openssl rand 32 | openssl base64 -A | tr '+/' '_-' | tr -d '=')"
+          export AUTH_JWT_SECRET
+          trap 'docker compose down --volumes --remove-orphans' EXIT
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 120
+          for endpoint in /api/v1/health /api/v1/health/ready /; do
+            curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:4300${endpoint}" >/dev/null
+          done
+          docker compose exec -T app node -e 'if (process.getuid() === 0) process.exit(1)'
