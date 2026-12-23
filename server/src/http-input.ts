@@ -13,7 +13,6 @@ export function validateInput<T>(value: unknown, schema: z.ZodType<T>): T {
   }
   throw new ApiError(422, "VALIDATION_ERROR", "Check the submitted fields.", fields);
 }
-
 export function readJson<T>(
   request: Pick<Request, "is"> & { body: unknown },
   schema: z.ZodType<T>,
