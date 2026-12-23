@@ -1,3 +1,4 @@
+import { getRecommendedPrescription } from "@repmetrics/shared";
 import { loadGramsFrom, loadGramsTo, workoutSetIssue } from "@repmetrics/shared/workouts";
 import type { Workout, WorkoutExercise, WorkoutSet } from "@repmetrics/shared/workouts";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,7 @@ import { analyticsKey } from "../analytics/keys.ts";
 import { getAuthErrorMessage } from "../auth/api.ts";
 import { useExercise } from "../exercises/scope.tsx";
 import { ExerciseMediaGallery } from "../learning/media.tsx";
-import { ExerciseVideoPlayer } from "../learning/video.tsx";
+import { ExerciseVideoPlayer, YouTubeActionButton } from "../learning/video.tsx";
 import { planningKeys } from "../planning/keys.ts";
 import { Button } from "../ui/button.tsx";
 import { Card, CardTitle } from "../ui/card.tsx";
@@ -43,11 +44,12 @@ function GuidedExerciseMedia({ exerciseId }: { exerciseId: string }) {
   if (query.isPending) return <LoadingState />;
   if (query.isError || !query.data) return null;
   const entry = query.data;
+  const prescription = getRecommendedPrescription(entry);
 
   return (
     <div className="space-y-4">
       <ExerciseMediaGallery entry={entry} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="secondary"
@@ -57,10 +59,30 @@ function GuidedExerciseMedia({ exerciseId }: { exerciseId: string }) {
           <Video className="size-4" aria-hidden="true" />{" "}
           {showVideo ? "Hide video & cues" : "Show video & form cues"}
         </Button>
+        <YouTubeActionButton
+          exerciseName={entry.name}
+          videoUrl={entry.videos?.[0]?.verified ? entry.videos[0].sourceUrl : undefined}
+          verified={entry.videos?.[0]?.verified}
+          library={entry.library}
+          sanskritName={entry.sanskritName}
+          movementPattern={entry.movementPattern}
+          equipment={entry.equipment}
+        />
+        <span className="ml-auto rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-muted">
+          Suggested: <strong className="text-ink">{prescription.sets}</strong> ·{" "}
+          <strong className="text-ink">{prescription.target}</strong>
+        </span>
       </div>
       {showVideo && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <ExerciseVideoPlayer videos={entry.videos} exerciseName={entry.name} />
+          <ExerciseVideoPlayer
+            videos={entry.videos}
+            exerciseName={entry.name}
+            library={entry.library}
+            sanskritName={entry.sanskritName}
+            movementPattern={entry.movementPattern}
+            equipment={entry.equipment}
+          />
           <div className="rounded-lg border border-border bg-surface p-4">
             <h3 className="text-sm font-semibold text-ink">Step-by-step cues</h3>
             <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-muted marker:text-accent">
@@ -91,17 +113,18 @@ function GuidedPlayer({ initial }: { initial: Workout }) {
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [sessionPaused, setSessionPaused] = useState(false);
 
   const [restRemaining, setRestRemaining] = useState(0);
   const [restPaused, setRestPaused] = useState(false);
 
   useEffect(() => {
-    if (restRemaining <= 0 || restPaused) return;
+    if (restRemaining <= 0 || restPaused || sessionPaused) return;
     const timer = window.setInterval(() => {
       setRestRemaining((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [restRemaining, restPaused]);
+  }, [restRemaining, restPaused, sessionPaused]);
 
   const exercises = workout.exercises;
   const current: WorkoutExercise | undefined = exercises[index];
@@ -213,10 +236,34 @@ function GuidedPlayer({ initial }: { initial: Workout }) {
           >
             <ArrowLeft className="size-4" aria-hidden="true" /> Exit to editor
           </Link>
-          <span className="text-xs font-semibold text-accent">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-accent">
             Exercise {index + 1} of {exercises.length} · {doneSets}/{totalSets} sets done
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-8 px-2.5 text-xs"
+              onClick={() => setSessionPaused((value) => !value)}
+            >
+              {sessionPaused ? (
+                <>
+                  <Play className="size-3.5" aria-hidden="true" /> Resume
+                </>
+              ) : (
+                <>
+                  <Pause className="size-3.5" aria-hidden="true" /> Pause
+                </>
+              )}
+            </Button>
           </span>
         </div>
+        {sessionPaused && (
+          <div
+            role="status"
+            className="rounded-lg border border-accent/40 bg-selected/60 px-3 py-2 text-xs font-medium text-accent"
+          >
+            Workout paused — timers are held until you resume.
+          </div>
+        )}
         <div
           className="h-2 w-full overflow-hidden rounded-full bg-surface"
           role="progressbar"

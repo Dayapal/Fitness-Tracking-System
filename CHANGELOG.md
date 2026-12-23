@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 · Visual Exercise, YouTube & Guided Experience Enhancement
+
+- Expanded verified open-license Wikimedia Commons media in `server/src/exercises/catalog-media.ts` from **44** to **100** exercises (**62** with separate `setup` and `execution` movement stages, **162** unique image URLs, **0** cross-exercise duplicates). Removed reused Warrior/Padmasana/Bhujangasana and plain-kettlebell object photos.
+- Expanded live YouTube oEmbed-verified educational tutorials from **3** to **30** across bodyweight (7), gym (14), and yoga/pranayama (9). Added exact-exercise YouTube search fallback links and prominent **Watch Exercise Video on YouTube** / **Watch Yoga Demonstration on YouTube** buttons clearly distinguishing verified videos from search fallbacks.
+- Extended `@repmetrics/shared` (`exerciseMediaSchema` optional `thumbnailUrl` and `sourceType`, plus `getExerciseVideoButtonLabel`, `getExerciseVideoSearchUrl`, and `getRecommendedPrescription`) and the Mongoose exercise model/serializer.
+- Improved Exercise Library cards (category label, description snippet, uniform thumbnail placeholders), Exercise/Yoga Detail pages (recommended sets/reps/hold/rest, safety reminder, YouTube button, library-aware back link), Guided Workout Mode (session Pause/Resume, direct YouTube button, suggested sets/reps), Guided Yoga Mode (direct YouTube button and full pose guide link), and Admin Content CMS (published/image/missing/verified-video summary cards and per-row search-fallback labeling).
+- Documented the `gemini-nano-banana-3` HTTP 503 capacity blocker for AI image generation.
+
 ## 2026-12-23 · Phase 21
 
 - Completed final route-to-OpenAPI audit (**63 / 63** exact method+path matches), secret scan (**0** hits across 41 changed/new files), and compiled catalog/media/routine/plan count verification.

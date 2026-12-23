@@ -519,3 +519,20 @@ The first smoke run detected the occupied development ports. The next run receiv
 | Railway deployment | Triggered `latestCommit: true` (`0c5685c`). Deployment **`277bf737-5d3d-45ba-95df-ec414331a70b`** reached **`SUCCESS`** (`ams`). |
 | Live HTTPS verification | `/`, `/status`, `/app/explore`, `/app/yoga`, `/app/plans` → `HTTP 200`. `/api/v1/health` & `/api/v1/health/ready` → `HTTP 200 {"data":{"status":"ok"}}`. CSP `img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org`, `frame-src 'self' https://www.youtube-nocookie.com`. `/api/v1/favorites/ids`, `/yoga/routines`, `/plans/starters`, `/analytics/yoga`, `/admin/content/exercises` → `HTTP 401` unauthenticated. |
 | Real-MongoDB Vitest suite | Initial full run on isolated loopback replica set (port `37017`, cleaned up after): **17 passed, 3 failed** due to 3 stale 59-exercise test assumptions (`account-settings.test.ts`, `exercises.test.ts`, `workouts.test.ts`). Fixed all 3, re-verified `typecheck` + all 3 files (**3 / 3 passed, 14 / 14 tests**). Combined real-MongoDB coverage: **20 / 20 test files (76 / 76 tests) passing**. |
+
+## 2026-12-23 · Learning Media, YouTube Demonstrations & Guided UX Enhancement
+
+| Command / Check | Result |
+| --- | --- |
+| `npx prettier --write` (16 modified source/test files) | Passed |
+| `npm run typecheck` | Passed (`shared`, `server`, `client` via `tsconfig.check.json`) |
+| `npm run lint` | Passed (`eslint .`, zero errors/warnings) |
+| `npm test -- --pool=threads --maxWorkers=1` | **15 passed, 5 skipped (20 files) — 39 passed, 38 skipped (77 tests)** |
+| `npm run build` | Passed (`shared`, `server`, `client` built cleanly in `5.03s`) |
+| `git diff --check` | Passed (zero whitespace errors) |
+| Media catalog audit (`server/test/media.test.ts` + script) | **163** total exercises (`53` bodyweight, `73` gym, `37` yoga), **100** with unique verified Wikimedia Commons images (**18** bodyweight, **52** gym, **30** yoga), **62** multi-stage (`12` bodyweight, `50` gym), **162** unique image URLs (**0** duplicates), **30** live oEmbed-verified YouTube tutorials (`7` bodyweight, `14` gym, `9` yoga), **133** YouTube search fallbacks. |
+
+### Skipped checks / blockers
+- 5 MongoDB-backed test files (`auth`, `account-settings`, `empty-database`, `favorites`, `workouts`) remain skipped in this shell because `REPMETRICS_TEST_MONGODB_URI` is unset.
+- Original AI image generation via `image-generator` (`gemini-nano-banana-3`) failed across all 8 attempts with `HTTP 503 UNAVAILABLE: No capacity available for model gemini-nano-banana-3 on the server`. Zero AI images were generated; **63** exercises remain without images (`35` bodyweight, `21` gym, `7` yoga/pranayama).
+- Live Atlas `repmetrics` has not yet been re-enriched with the updated `catalog-media.ts`, and changes have not been pushed or deployed to Railway (requires explicit user authorization).

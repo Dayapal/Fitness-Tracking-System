@@ -336,6 +336,14 @@ Updated auth and API wiring, server startup, workspace navigation, lazy routes, 
 - Final `format:check`, `typecheck`, `lint`, and `git diff --check` passed. Phase 20's green Vitest (`15 passed, 5 skipped — 38 passed, 38 skipped`) and production build (`4.45s`) remain current since Phase 21 changed documentation only.
 - Live deployment completed on 2026-12-23: pushed `0c5685c` (fixing the `--enrich-reference` `updatedAt` conflict), enriched Atlas `repmetrics` (**163** exercises: 59 enriched + 104 inserted, **10** `yogaRoutines` inserted), deployed Railway `277bf737-5d3d-45ba-95df-ec414331a70b` (`SUCCESS`), verified live HTTPS routes/CSP/auth guards, and passed **20 / 20** real-MongoDB Vitest files (**76 / 76** tests).
 
+## Integrated Enhancement · Learning Media, YouTube Demonstrations & Guided UX (2026-12-23)
+
+- Preserved all completed phases (0–21) and existing architecture without introducing any new phase structure.
+- Upgraded `server/src/exercises/catalog-media.ts` to **100** unique verified open-license exercises (**18** bodyweight, **52** gym, **30** yoga), **62** exercises with separate `setup`/`execution` stages, **162** unique URLs (**0** duplicates), and **30** live YouTube oEmbed-verified tutorials (**7** bodyweight, **14** gym, **9** yoga).
+- Added backward-compatible `thumbnailUrl`/`sourceType` fields and shared helpers (`getExerciseVideoButtonLabel`, `getExerciseVideoSearchUrl`, `getRecommendedPrescription`) so all **163** entries display **Watch Exercise Video on YouTube** or **Watch Yoga Demonstration on YouTube** (clearly distinguishing verified tutorials from search fallbacks).
+- Enhanced Exercise Library, Saved Exercises, Yoga Library, Exercise/Yoga Detail, Guided Workout Mode (Pause/Resume + YouTube + prescription), Guided Yoga Mode (YouTube + pose guide link), and Admin Content CMS (coverage summary metrics).
+- Blocker recorded: `image-generator` (`gemini-nano-banana-3`) returned `HTTP 503 UNAVAILABLE` (no server capacity), so no AI images were generated; **63** exercises remain without images and render honest RepMetrics placeholders.
+
 ## Remaining environment checks
 
 - Local implementation and the portfolio audit close the planned roadmap.

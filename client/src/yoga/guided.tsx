@@ -17,6 +17,7 @@ import { analyticsKey } from "../analytics/keys.ts";
 import { getAuthErrorMessage } from "../auth/api.ts";
 import { useExercise } from "../exercises/scope.tsx";
 import { ExerciseMediaGallery } from "../learning/media.tsx";
+import { YouTubeActionButton } from "../learning/video.tsx";
 import { planningKeys } from "../planning/keys.ts";
 import { Button } from "../ui/button.tsx";
 import { Card } from "../ui/card.tsx";
@@ -40,7 +41,29 @@ function formatClock(seconds: number) {
 function PoseVisual({ exerciseId }: { exerciseId: string }) {
   const query = useExercise(exerciseId);
   if (query.isPending || query.isError || !query.data) return null;
-  return <ExerciseMediaGallery entry={query.data} />;
+  const entry = query.data;
+  return (
+    <div className="space-y-3">
+      <ExerciseMediaGallery entry={entry} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <YouTubeActionButton
+          exerciseName={entry.name}
+          videoUrl={entry.videos?.[0]?.verified ? entry.videos[0].sourceUrl : undefined}
+          verified={entry.videos?.[0]?.verified}
+          library="yoga"
+          sanskritName={entry.sanskritName}
+          movementPattern={entry.movementPattern}
+          equipment={entry.equipment}
+        />
+        <Link
+          to={`/app/exercises/${entry.id}`}
+          className="text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+        >
+          Full pose alignment guide
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 function GuidedYogaPlayer({ routine }: { routine: YogaRoutine }) {

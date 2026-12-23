@@ -9,13 +9,23 @@ const allowedImageOrigins = new Set([
 ]);
 
 describe("Phase 18 verified media and video catalog", () => {
-  it("maps only to real catalog keys with allowlisted open-license image origins and verified metadata", () => {
+  it("maps only to real catalog keys with unique allowlisted open-license images and verified videos", () => {
     const catalogKeys = new Set(exerciseCatalog.map((entry) => entry.catalogKey));
     const entries = Object.entries(verifiedCatalogMedia);
-    expect(entries.length).toBeGreaterThanOrEqual(40);
+    const seenUrls = new Set<string>();
+    let withImages = 0;
+    let multiStage = 0;
+    let withVideos = 0;
+
+    expect(entries.length).toBeGreaterThanOrEqual(100);
 
     for (const [key, bundle] of entries) {
       expect(catalogKeys.has(key), `Media references unknown catalogKey: ${key}`).toBe(true);
+      if (bundle.media?.length) {
+        withImages++;
+        if (bundle.media.length > 1) multiStage++;
+      }
+      if (bundle.videos?.length) withVideos++;
       for (const rawImage of bundle.media ?? []) {
         const image = exerciseMediaSchema.parse(rawImage);
         expect(image.verified).toBe(true);
@@ -23,6 +33,10 @@ describe("Phase 18 verified media and video catalog", () => {
         expect(image.sourceUrl.startsWith("https://commons.wikimedia.org/")).toBe(true);
         expect(image.license).toMatch(/CC|Public domain|PD/i);
         expect(image.attribution.length).toBeGreaterThan(1);
+        expect(seenUrls.has(image.url), `Duplicate image URL reused for ${key}: ${image.url}`).toBe(
+          false,
+        );
+        seenUrls.add(image.url);
       }
       for (const rawVideo of bundle.videos ?? []) {
         const video = exerciseVideoSchema.parse(rawVideo);
@@ -30,5 +44,9 @@ describe("Phase 18 verified media and video catalog", () => {
         expect(video.sourceUrl).toBe(`https://www.youtube.com/watch?v=${video.videoId}`);
       }
     }
+
+    expect(withImages).toBeGreaterThanOrEqual(95);
+    expect(multiStage).toBeGreaterThanOrEqual(60);
+    expect(withVideos).toBeGreaterThanOrEqual(25);
   });
 });

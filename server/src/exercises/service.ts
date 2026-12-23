@@ -79,12 +79,25 @@ function fields(record: ExerciseRecord): ExerciseInput {
   if (record.holdSecondsDefault != null) base.holdSecondsDefault = record.holdSecondsDefault;
   if (record.media?.length)
     base.media = record.media.map(
-      ({ type, stage, url, alt, sourceUrl, attribution, license, verified }) => ({
+      ({
         type,
         stage,
         url,
+        thumbnailUrl,
         alt,
         sourceUrl,
+        sourceType,
+        attribution,
+        license,
+        verified,
+      }) => ({
+        type,
+        stage,
+        url,
+        ...(thumbnailUrl != null ? { thumbnailUrl } : {}),
+        alt,
+        sourceUrl,
+        ...(sourceType != null ? { sourceType } : {}),
         attribution,
         license,
         verified,

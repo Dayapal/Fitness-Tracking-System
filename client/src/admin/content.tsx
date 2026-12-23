@@ -55,6 +55,13 @@ export function AdminContentPage() {
     );
   }
 
+  const total = query.data.length;
+  const withImages = query.data.filter((entry) => (entry.media?.length ?? 0) > 0).length;
+  const withVideos = query.data.filter((entry) =>
+    entry.videos?.some((video) => video.verified),
+  ).length;
+  const publishedCount = query.data.filter((entry) => entry.isPublished !== false).length;
+
   return (
     <div className="space-y-5">
       <header className="border-b border-border pb-4">
@@ -63,10 +70,31 @@ export function AdminContentPage() {
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">Catalog Publishing & Attribution</h1>
         <p className="mt-1 text-sm text-muted">
-          Manage publication status and verify media attribution across {query.data.length} shared
-          catalog entries.
+          Manage publication status and verify media attribution across {total} shared catalog
+          entries.
         </p>
       </header>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="p-4">
+          <p className="text-xs text-muted">Published</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
+            {publishedCount}/{total}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted">With verified images</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{withImages}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted">Missing images</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{total - withImages}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted">Verified YouTube videos</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{withVideos}</p>
+        </Card>
+      </div>
 
       {togglePublish.isError && (
         <ErrorNotice>{getAuthErrorMessage(togglePublish.error)}</ErrorNotice>
@@ -77,6 +105,7 @@ export function AdminContentPage() {
         <div className="divide-y divide-border">
           {query.data.map((entry) => {
             const published = entry.isPublished !== false;
+            const verifiedVideoCount = entry.videos?.filter((video) => video.verified).length ?? 0;
             return (
               <div
                 key={entry.id}
@@ -86,7 +115,11 @@ export function AdminContentPage() {
                   <p className="font-semibold text-ink">{entry.name}</p>
                   <p className="text-xs text-muted">
                     {entry.library ? libraryLabels[entry.library] : "Gym"} ·{" "}
-                    {entry.media?.length ?? 0} images · {entry.videos?.length ?? 0} videos
+                    {entry.media?.length ?? 0} verified{" "}
+                    {(entry.media?.length ?? 0) === 1 ? "image" : "images"} ·{" "}
+                    {verifiedVideoCount > 0
+                      ? `${verifiedVideoCount} verified video${verifiedVideoCount === 1 ? "" : "s"}`
+                      : "YouTube search fallback"}
                   </p>
                 </div>
                 <Button

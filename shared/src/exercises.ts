@@ -67,6 +67,7 @@ export const movementPatterns = [
 ] as const;
 export const flexibilityLevels = ["low", "moderate", "high"] as const;
 export const mediaStages = ["setup", "execution", "finish", "alignment", "mistake"] as const;
+export const mediaSourceTypes = ["generated", "open_license", "external"] as const;
 export const exerciseSorts = ["name", "difficulty", "muscle", "newest"] as const;
 
 const muscleSchema = z.enum(muscles);
@@ -113,8 +114,10 @@ export const exerciseMediaSchema = z.strictObject({
   type: z.literal("image"),
   stage: z.enum(mediaStages),
   url: safeMediaUrl,
+  thumbnailUrl: safeMediaUrl.optional(),
   alt: z.string().trim().min(4).max(200),
-  sourceUrl: safeHttpsUrl,
+  sourceUrl: safeMediaUrl,
+  sourceType: z.enum(mediaSourceTypes).optional(),
   attribution: z.string().trim().min(2).max(160),
   license: z.string().trim().min(2).max(100),
   verified: z.boolean(),
@@ -251,10 +254,80 @@ export function inferExerciseLibrary(exercise: {
   return exercise.equipment.length === 1 && exercise.equipment[0] === "none" ? "bodyweight" : "gym";
 }
 
+export function getExerciseVideoButtonLabel(exercise: {
+  library?: (typeof exerciseLibraries)[number] | undefined;
+  equipment: readonly string[];
+}): string {
+  return inferExerciseLibrary(exercise) === "yoga"
+    ? "Watch Yoga Demonstration on YouTube"
+    : "Watch Exercise Video on YouTube";
+}
+
+export function getExerciseVideoSearchUrl(exercise: {
+  name: string;
+  sanskritName?: string | undefined;
+  library?: (typeof exerciseLibraries)[number] | undefined;
+  equipment: readonly string[];
+  movementPattern?: (typeof movementPatterns)[number] | undefined;
+}): string {
+  const library = inferExerciseLibrary(exercise);
+  const query =
+    library === "yoga"
+      ? exercise.movementPattern === "breathwork"
+        ? `${exercise.name} pranayama breathing tutorial`
+        : `${exercise.name}${exercise.sanskritName ? ` ${exercise.sanskritName}` : ""} yoga tutorial`
+      : `${exercise.name} proper form technique`;
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query.trim())}`;
+}
+
+export function getRecommendedPrescription(exercise: {
+  measurementType: (typeof exerciseMeasurements)[number];
+  category: (typeof exerciseCategories)[number];
+  difficulty: (typeof exerciseDifficulties)[number];
+  library?: (typeof exerciseLibraries)[number] | undefined;
+  equipment: readonly string[];
+  holdSecondsDefault?: number | undefined;
+  movementPattern?: (typeof movementPatterns)[number] | undefined;
+}): { sets: string; target: string; rest: string } {
+  const library = inferExerciseLibrary(exercise);
+  if (library === "yoga") {
+    const seconds = exercise.holdSecondsDefault ?? 45;
+    if (exercise.movementPattern === "breathwork") {
+      return {
+        sets: "1–2 rounds",
+        target: `${seconds}–${seconds * 2} sec`,
+        rest: "30 sec calm breath",
+      };
+    }
+    return { sets: "1–3 rounds", target: `${seconds} sec hold`, rest: "15–30 sec reset" };
+  }
+  if (exercise.measurementType === "timed") {
+    const target =
+      exercise.difficulty === "beginner"
+        ? "20–30 sec"
+        : exercise.difficulty === "intermediate"
+          ? "30–45 sec"
+          : "45–60 sec";
+    return { sets: "3 sets", target, rest: "45–60 sec" };
+  }
+  if (exercise.category === "compound") {
+    if (exercise.difficulty === "beginner")
+      return { sets: "2–3 sets", target: "8–12 reps", rest: "60–90 sec" };
+    if (exercise.difficulty === "intermediate")
+      return { sets: "3–4 sets", target: "6–10 reps", rest: "90–120 sec" };
+    return { sets: "3–5 sets", target: "5–8 reps", rest: "120–180 sec" };
+  }
+  if (exercise.category === "stability") {
+    return { sets: "2–3 sets", target: "8–12 reps / side", rest: "45–60 sec" };
+  }
+  return { sets: "3 sets", target: "10–15 reps", rest: "45–75 sec" };
+}
+
 export type ExerciseInput = z.infer<typeof exerciseInputSchema>;
 export type ExercisePatch = z.infer<typeof exercisePatchSchema>;
 export type ExerciseDto = z.infer<typeof exerciseDtoSchema>;
 export type ExerciseMedia = z.infer<typeof exerciseMediaSchema>;
+export type ExerciseMediaSourceType = (typeof mediaSourceTypes)[number];
 export type ExerciseVideo = z.infer<typeof exerciseVideoSchema>;
 export type ExerciseMistake = z.infer<typeof exerciseMistakeSchema>;
 export type ExerciseLibraryType = (typeof exerciseLibraries)[number];

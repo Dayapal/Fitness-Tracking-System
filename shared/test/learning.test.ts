@@ -3,6 +3,9 @@ import {
   exerciseInputSchema,
   exerciseMediaSchema,
   exerciseVideoSchema,
+  getExerciseVideoButtonLabel,
+  getExerciseVideoSearchUrl,
+  getRecommendedPrescription,
   inferExerciseLibrary,
 } from "@repmetrics/shared";
 import { describe, expect, it } from "vitest";
@@ -120,5 +123,50 @@ describe("Phase 15 learning and media schemas", () => {
         verified: false,
       }).success,
     ).toBe(false);
+  });
+
+  it("generates accurate YouTube button labels, search fallbacks, and prescriptions", () => {
+    expect(getExerciseVideoButtonLabel({ equipment: ["none"] })).toBe(
+      "Watch Exercise Video on YouTube",
+    );
+    expect(getExerciseVideoButtonLabel({ library: "yoga", equipment: ["none"] })).toBe(
+      "Watch Yoga Demonstration on YouTube",
+    );
+    expect(
+      getExerciseVideoSearchUrl({
+        name: "Downward-Facing Dog",
+        sanskritName: "Adho Mukha Svanasana",
+        library: "yoga",
+        equipment: ["none"],
+      }),
+    ).toBe(
+      "https://www.youtube.com/results?search_query=Downward-Facing%20Dog%20Adho%20Mukha%20Svanasana%20yoga%20tutorial",
+    );
+    expect(
+      getExerciseVideoSearchUrl({
+        name: "Barbell Bench Press",
+        equipment: ["barbell", "bench"],
+      }),
+    ).toBe(
+      "https://www.youtube.com/results?search_query=Barbell%20Bench%20Press%20proper%20form%20technique",
+    );
+    expect(
+      getRecommendedPrescription({
+        measurementType: "timed",
+        category: "stability",
+        difficulty: "beginner",
+        library: "yoga",
+        equipment: ["none"],
+        holdSecondsDefault: 60,
+      }),
+    ).toEqual({ sets: "1–3 rounds", target: "60 sec hold", rest: "15–30 sec reset" });
+    expect(
+      getRecommendedPrescription({
+        measurementType: "weighted",
+        category: "compound",
+        difficulty: "intermediate",
+        equipment: ["barbell"],
+      }),
+    ).toEqual({ sets: "3–4 sets", target: "6–10 reps", rest: "90–120 sec" });
   });
 });

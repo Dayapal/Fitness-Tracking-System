@@ -110,13 +110,16 @@ function ExerciseCard({ entry }: { entry: ExerciseDto }) {
   return (
     <article className="flex h-full flex-col rounded-xl border border-border bg-card p-4 hover:border-control hover:bg-surface">
       <div className="flex items-start justify-between gap-2">
-        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-selected text-accent">
-          <Icon className="size-[1.1rem]" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-selected text-accent">
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
+          {libraryLabels[library]}
         </span>
         <FavoriteButton exerciseId={entry.id} exerciseName={entry.name} compact />
       </div>
       <div className="mt-3">
-        <ExerciseThumbnail entry={entry} />
+        <ExerciseThumbnail entry={entry} showPlaceholder />
       </div>
       <Link
         to={entry.id}
@@ -138,7 +141,13 @@ function ExerciseCard({ entry }: { entry: ExerciseDto }) {
         {muscleLabels[entry.primaryMuscle]} <span aria-hidden="true">·</span>{" "}
         {entry.equipment.map((equipment) => equipmentLabels[equipment]).join(", ")}
       </p>
+      {entry.description && (
+        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">{entry.description}</p>
+      )}
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium">
+        <span className="rounded border border-border px-2 py-1 text-muted">
+          {categoryLabels[entry.category]}
+        </span>
         <span className="rounded border border-border px-2 py-1 text-muted">
           {difficultyLabels[entry.difficulty]}
         </span>

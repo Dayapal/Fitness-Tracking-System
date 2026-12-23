@@ -98,7 +98,7 @@ export function SavedExercisesPage() {
                     <FavoriteButton exerciseId={entry.id} exerciseName={entry.name} compact />
                   </div>
                   <div className="mt-3">
-                    <ExerciseThumbnail entry={entry} />
+                    <ExerciseThumbnail entry={entry} showPlaceholder />
                   </div>
                   <Link
                     to={`/app/exercises/${entry.id}`}

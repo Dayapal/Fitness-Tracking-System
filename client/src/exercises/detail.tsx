@@ -1,13 +1,21 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import type { ExerciseDto } from "@repmetrics/shared";
-import { inferExerciseLibrary } from "@repmetrics/shared";
+import { getRecommendedPrescription, inferExerciseLibrary } from "@repmetrics/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Archive, ArrowLeft, CheckCircle2, Pencil, Wind } from "lucide-react";
+import {
+  AlertTriangle,
+  Archive,
+  ArrowLeft,
+  CheckCircle2,
+  Pencil,
+  Sparkles,
+  Wind,
+} from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getAuthErrorMessage } from "../auth/api.ts";
 import { AddToWorkoutButton, FavoriteButton } from "../learning/actions.tsx";
 import { ExerciseMediaGallery } from "../learning/media.tsx";
-import { ExerciseVideoPlayer } from "../learning/video.tsx";
+import { ExerciseVideoPlayer, YouTubeActionButton } from "../learning/video.tsx";
 import { planningKeys } from "../planning/keys.ts";
 import { Button } from "../ui/button.tsx";
 import { Card, CardTitle } from "../ui/card.tsx";
@@ -112,6 +120,7 @@ export function ExerciseDetail() {
 
   const entry = query.data;
   const library = inferExerciseLibrary(entry);
+  const prescription = getRecommendedPrescription(entry);
   const details: [string, string][] = [
     ["Library", libraryLabels[library]],
     ["Primary muscle", muscleLabels[entry.primaryMuscle]],
@@ -123,6 +132,9 @@ export function ExerciseDetail() {
     ["Category", categoryLabels[entry.category]],
     ["Difficulty", difficultyLabels[entry.difficulty]],
     ["Measurement", measurementLabels[entry.measurementType]],
+    ["Recommended sets", prescription.sets],
+    [library === "yoga" ? "Recommended duration" : "Recommended reps / hold", prescription.target],
+    ["Rest interval", prescription.rest],
   ];
   if (entry.trainingType) details.push(["Training type", trainingTypeLabels[entry.trainingType]]);
   if (entry.movementPattern)
@@ -137,9 +149,10 @@ export function ExerciseDetail() {
       <header className="border-b border-border pb-5">
         <Link
           className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
-          to="/app/exercises"
+          to={library === "yoga" ? "/app/yoga" : "/app/exercises"}
         >
-          <ArrowLeft className="size-4" aria-hidden="true" /> Back to exercises
+          <ArrowLeft className="size-4" aria-hidden="true" />{" "}
+          {library === "yoga" ? "Back to Yoga & Mindfulness" : "Back to exercises"}
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -160,7 +173,24 @@ export function ExerciseDetail() {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <AddToWorkoutButton entry={entry} />
+            {library === "yoga" ? (
+              <Button asChild>
+                <Link to="/app/yoga">
+                  <Sparkles aria-hidden="true" /> Explore yoga routines
+                </Link>
+              </Button>
+            ) : (
+              <AddToWorkoutButton entry={entry} />
+            )}
+            <YouTubeActionButton
+              exerciseName={entry.name}
+              videoUrl={entry.videos?.[0]?.verified ? entry.videos[0].sourceUrl : undefined}
+              verified={entry.videos?.[0]?.verified}
+              library={entry.library}
+              sanskritName={entry.sanskritName}
+              movementPattern={entry.movementPattern}
+              equipment={entry.equipment}
+            />
             <FavoriteButton exerciseId={entry.id} exerciseName={entry.name} />
             {entry.isCustom && (
               <>
@@ -187,13 +217,22 @@ export function ExerciseDetail() {
           <CardTitle id="exercise-video" className="mb-3">
             Video guide
           </CardTitle>
-          <ExerciseVideoPlayer videos={entry.videos} exerciseName={entry.name} />
+          <ExerciseVideoPlayer
+            videos={entry.videos}
+            exerciseName={entry.name}
+            library={entry.library}
+            sanskritName={entry.sanskritName}
+            movementPattern={entry.movementPattern}
+            equipment={entry.equipment}
+          />
         </Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
         <Card aria-labelledby="exercise-instructions">
-          <CardTitle id="exercise-instructions">How to perform this exercise</CardTitle>
+          <CardTitle id="exercise-instructions">
+            {library === "yoga" ? "Step-by-step alignment guide" : "How to perform this exercise"}
+          </CardTitle>
           <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-ink marker:font-semibold marker:text-accent">
             {entry.instructions.map((step, index) => (
               <li className="pl-1 wrap-anywhere" key={`${index}-${step}`}>
@@ -209,6 +248,11 @@ export function ExerciseDetail() {
               <p className="mt-1.5 text-sm leading-relaxed text-ink">{entry.breathing}</p>
             </div>
           )}
+          <div className="mt-4 rounded-lg border border-border bg-page p-3 text-xs leading-relaxed text-muted">
+            <strong className="text-ink">Safety reminder:</strong> Stop immediately if you
+            experience sharp pain, dizziness, numbness, or unusual discomfort. Consult a qualified
+            professional before attempting heavy loads or advanced inversions.
+          </div>
         </Card>
         <Card aria-labelledby="exercise-details">
           <CardTitle id="exercise-details">Exercise details</CardTitle>

@@ -60,7 +60,7 @@ function PoseCard({ pose }: { pose: ExerciseDto }) {
         <FavoriteButton exerciseId={pose.id} exerciseName={pose.name} compact />
       </div>
       <div className="mt-3">
-        <ExerciseThumbnail entry={pose} />
+        <ExerciseThumbnail entry={pose} showPlaceholder />
       </div>
       <Link to={`/app/exercises/${pose.id}`} className="group block focus-visible:outline-offset-2">
         <h2 className="flex items-start justify-between gap-2 text-base leading-snug font-semibold wrap-anywhere group-hover:text-accent">
