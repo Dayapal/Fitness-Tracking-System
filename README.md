@@ -12,10 +12,12 @@ The screenshots show the compiled app running with synthetic accounts and workou
 
 ## Features
 
-- **Workout logging** with resumable drafts, set validation, a rest timer, previous performance, and editable completed history.
-- **Exercise library** with 59 reference exercises, six filters, private custom exercises, and archived-exercise history.
-- **Analytics** for volume, frequency, duration, strength estimates, muscle distribution, calendar activity, and personal records. Accessible tables expose chart values and source sessions.
-- **Training plans** with seven editable starter routines, reusable templates, six goal types, and achievements tied to workout evidence.
+- **Workout logging** with resumable drafts, set validation, optional unilateral (L/R/Both) tracking, a rest timer, previous performance, editable completed history, and **Guided Training Mode** (`/app/workouts/active/guided`).
+- **Explore & Learn** (`/app/explore`) with **163 curated entries** (**53** Bodyweight / No-Equipment, **73** Gym Equipment, **37** Yoga & Pranayama), 44 verified open-license Wikimedia Commons demonstration images, 3 oEmbed-verified YouTube click-to-load tutorials, sorting, Sanskrit search, **Saved Exercises** (`/app/explore/saved`), and one-click **Add to workout**.
+- **Yoga & Mindfulness** (`/app/yoga`) with poses, **7** Pranayama breathing guides (with precautions), **10** ready-to-follow routines, **Guided Yoga Mode** (hold countdown, Left/Right transitions, real timed session logging excluded from strength volume), and dedicated **Yoga & Mobility Practice** analytics.
+- **Training Plans & Templates** with **18** starter plans across Home (5), Gym (7), and Yoga (6) (`/app/plans`), editable weekly schedules, **7** gym starter templates, **6** goal types, and achievements tied to workout evidence.
+- **Analytics** for volume, frequency, duration, strength estimates, muscle distribution, calendar activity, personal records, and separate yoga/mobility consistency. Accessible tables expose chart values and source sessions.
+- **Admin CMS** (`/app/admin/content`, RBAC `role === "admin"`) for catalog publishing status and media counts.
 - **Account settings** with unit, timezone, and appearance preferences, exports, configurable password recovery, and password-confirmed account deletion.
 
 ## Run it locally

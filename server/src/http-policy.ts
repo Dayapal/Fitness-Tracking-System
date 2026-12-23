@@ -11,7 +11,7 @@ export function browserHeaders(production: boolean) {
         fontSrc: ["'self'"],
         frameAncestors: ["'none'"],
         frameSrc: ["'self'", "https://www.youtube-nocookie.com"],
-        imgSrc: ["'self'", "data:", "https://upload.wikimedia.org"],
+        imgSrc: ["'self'", "data:", "https://upload.wikimedia.org", "https://thumb.wikimedia.org"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         upgradeInsecureRequests: production ? [] : null,
       },

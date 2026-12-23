@@ -71,7 +71,9 @@ describe.skipIf(!uri)("favorites, library filters, sort, and CSP headers", () =>
   it("allows verified Wikimedia images and privacy-enhanced YouTube embeds in CSP without wildcards", async () => {
     const response = await api.get("/api/v1/health").expect(200);
     const csp = response.headers["content-security-policy"] ?? "";
-    expect(csp).toContain("img-src 'self' data: https://upload.wikimedia.org");
+    expect(csp).toContain(
+      "img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org",
+    );
     expect(csp).toContain("frame-src 'self' https://www.youtube-nocookie.com");
     expect(csp).not.toContain("img-src *");
     expect(csp).not.toContain("frame-src *");

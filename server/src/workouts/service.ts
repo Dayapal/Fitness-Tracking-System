@@ -28,7 +28,7 @@ type Operation = WorkoutReceipt["operation"];
 type Filter = QueryFilter<WorkoutRecord>;
 type SummaryFields = Pick<
   WorkoutRecord,
-  "_id" | "title" | "startedAt" | "completedAt" | "durationSeconds"
+  "_id" | "title" | "workoutType" | "startedAt" | "completedAt" | "durationSeconds"
 >;
 const receiptLifetime = 24 * 60 * 60 * 1000;
 const cursorSchema = z.strictObject({
@@ -58,6 +58,7 @@ function summary(workout: SummaryFields, exerciseCount: number): WorkoutSummary 
   return {
     id: workout._id.toHexString(),
     title: workout.title,
+    ...(workout.workoutType ? { workoutType: workout.workoutType } : {}),
     startedAt: workout.startedAt.toISOString(),
     completedAt: workout.completedAt?.toISOString() ?? null,
     durationSeconds: workout.durationSeconds ?? null,
@@ -72,7 +73,17 @@ function serializeEntry(entry: RecordEntry): WorkoutExercise {
     exerciseId: entry.exerciseId.toHexString(),
     snapshot: { name, primaryMuscle, secondaryMuscles, measurementType },
     sets: entry.sets.map(
-      ({ setId, completed, reps, loadGrams, assistanceGrams, seconds, restSeconds, rpe }) => ({
+      ({
+        setId,
+        completed,
+        reps,
+        loadGrams,
+        assistanceGrams,
+        seconds,
+        restSeconds,
+        rpe,
+        side,
+      }) => ({
         setId,
         completed,
         reps: reps ?? undefined,
@@ -81,6 +92,7 @@ function serializeEntry(entry: RecordEntry): WorkoutExercise {
         seconds: seconds ?? undefined,
         restSeconds: restSeconds ?? undefined,
         rpe: rpe ?? undefined,
+        ...(side ? { side } : {}),
       }),
     ),
   };
@@ -334,6 +346,7 @@ export async function createWorkoutService(connection: Connection) {
         status: "draft",
         title,
         titleSearch: normalizeExerciseName(title),
+        ...(input.workoutType ? { workoutType: input.workoutType } : {}),
         startedAt: new Date(),
       }).save({ session }),
     );
@@ -397,6 +410,7 @@ export async function createWorkoutService(connection: Connection) {
           $set: {
             title,
             titleSearch: normalizeExerciseName(title),
+            ...(input.workoutType ? { workoutType: input.workoutType } : {}),
             notes: input.notes ?? saved.notes ?? "",
             exercises: entries,
             startedAt,
@@ -539,6 +553,7 @@ export async function createWorkoutService(connection: Connection) {
       {
         $project: {
           title: 1,
+          workoutType: 1,
           startedAt: 1,
           completedAt: 1,
           durationSeconds: 1,

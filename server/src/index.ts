@@ -3,6 +3,7 @@ import { access } from "node:fs/promises";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { createAnalyticsService } from "./analytics/service.ts";
+import { createYogaAnalyticsService } from "./analytics/yoga.ts";
 import { createApp } from "./app.ts";
 import { purgeDeletedAccounts } from "./auth/deletion.ts";
 import { resendRecovery } from "./auth/recovery.ts";
@@ -17,6 +18,8 @@ import type { FavoriteService } from "./learning/favorites.ts";
 import { logger } from "./logger.ts";
 import { createPlanningService } from "./planning/service.ts";
 import type { PlanningService } from "./planning/service.ts";
+import { createPlanService } from "./plans/service.ts";
+import type { PlanService } from "./plans/service.ts";
 import { createWorkoutService } from "./workouts/service.ts";
 import type { WorkoutService } from "./workouts/service.ts";
 import { createYogaService } from "./yoga/service.ts";
@@ -62,6 +65,7 @@ async function main() {
   let exercises: ExerciseService | undefined;
   let favorites: FavoriteService | undefined;
   let yoga: YogaService | undefined;
+  let plans: PlanService | undefined;
   let workouts: WorkoutService | undefined;
   if (database && environment.APP_ORIGIN && environment.AUTH_JWT_SECRET) {
     try {
@@ -102,6 +106,7 @@ async function main() {
     try {
       favorites = await createFavoriteService(database);
       yoga = await createYogaService(database);
+      plans = await createPlanService(database);
     } catch {
       logger.error({ event: "favorites_initialization_failed" });
       await database.close();
@@ -139,11 +144,18 @@ async function main() {
       trustedProxyCidrs: environment.TRUSTED_PROXY_CIDRS,
       ...(clientDirectory ? { clientDirectory } : {}),
       ...(authentication ? { authentication } : {}),
+      ...(database ? { database } : {}),
       ...(exercises ? { exercises } : {}),
       ...(favorites ? { favorites } : {}),
       ...(yoga ? { yoga } : {}),
+      ...(plans ? { plans } : {}),
       ...(workouts ? { workouts } : {}),
-      ...(database && workouts ? { analytics: createAnalyticsService(database) } : {}),
+      ...(database && workouts
+        ? {
+            analytics: createAnalyticsService(database),
+            yogaAnalytics: createYogaAnalyticsService(database),
+          }
+        : {}),
       ...(planning ? { planning } : {}),
     }),
   );

@@ -103,6 +103,21 @@ const YogaRoutineDetail = lazy(() =>
     default: YogaRoutineDetailPage,
   })),
 );
+const GuidedYoga = lazy(() =>
+  import("./yoga/guided.tsx").then(({ GuidedYogaPage }) => ({ default: GuidedYogaPage })),
+);
+const GuidedWorkout = lazy(() =>
+  import("./workouts/guided.tsx").then(({ GuidedWorkoutPage }) => ({ default: GuidedWorkoutPage })),
+);
+const PlansExplorer = lazy(() =>
+  import("./plans/pages.tsx").then(({ PlansExplorerPage }) => ({ default: PlansExplorerPage })),
+);
+const PlanDetail = lazy(() =>
+  import("./plans/pages.tsx").then(({ PlanDetailPage }) => ({ default: PlanDetailPage })),
+);
+const AdminContent = lazy(() =>
+  import("./admin/content.tsx").then(({ AdminContentPage }) => ({ default: AdminContentPage })),
+);
 const WorkoutHistory = lazy(() =>
   import("./workouts/pages.tsx").then(({ WorkoutHistoryPage }) => ({
     default: WorkoutHistoryPage,
@@ -164,6 +179,11 @@ export function AppRoutes() {
                       <Route path=":goalId" element={<GoalEditorPage />} />
                     </Route>
                     <Route path="achievements" element={<AchievementsPage />} />
+                    <Route path="plans">
+                      <Route index element={<PlansExplorer />} />
+                      <Route path=":planId" element={<PlanDetail />} />
+                    </Route>
+                    <Route path="admin/content" element={<AdminContent />} />
                     <Route path="explore">
                       <Route index element={<ExploreHub />} />
                       <Route path="saved" element={<SavedExercises />} />
@@ -171,6 +191,7 @@ export function AppRoutes() {
                     <Route path="yoga">
                       <Route index element={<YogaLibrary />} />
                       <Route path="routines/:routineKey" element={<YogaRoutineDetail />} />
+                      <Route path="routines/:routineKey/practice" element={<GuidedYoga />} />
                     </Route>
                     <Route path="exercises">
                       <Route index element={<ExerciseLibrary />} />
@@ -182,6 +203,7 @@ export function AppRoutes() {
                       <Route index element={<WorkoutHistory />} />
                       <Route path="start" element={<StartWorkout />} />
                       <Route path="active" element={<ActiveWorkout />} />
+                      <Route path="active/guided" element={<GuidedWorkout />} />
                       <Route path=":workoutId" element={<WorkoutDetail />} />
                       <Route path=":workoutId/edit" element={<EditWorkout />} />
                     </Route>

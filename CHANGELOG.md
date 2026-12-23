@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-23 · Phase 21
+
+- Completed final route-to-OpenAPI audit (**63 / 63** exact method+path matches), secret scan (**0** hits across 41 changed/new files), and compiled catalog/media/routine/plan count verification.
+- Updated `ARCHITECTURE.md`, `README.md`, `KNOWN_ISSUES.md`, `PROGRESS.md`, and `TEST_REPORT.md` to reflect Phases 15–21 and remaining environment prerequisites.
+
+## 2026-12-23 · Phase 20
+
+- Added **18** editable starter training plans across Home (5), Gym (7), and Yoga (6) with `trainingPlans` collection, `/api/v1/plans/*`, Explorer (`/app/plans`), and Plan Detail/Editor (`/app/plans/:planId`).
+- Added `GET /api/v1/analytics/yoga` and the **Yoga & Mobility Practice** analytics panel on `/app/analytics`, tracked separately from strength volume.
+- Added RBAC-protected `/api/v1/admin/content/*` endpoints and `/app/admin/content` CMS UI (strict `role === "admin"` check). Fixed async middleware error propagation in `requireAdmin`.
+- Synced `docs/openapi.yaml`, `API_CONTRACT.md`, and `DATABASE_SCHEMA.md`.
+
+## 2026-12-23 · Phase 19
+
+- Added optional unilateral `side` (`left` | `right` | `both`) on workout sets and `workoutType` (`strength` | `yoga` | `mobility`) on workouts (fully backward-compatible).
+- Added **Guided Training Mode** (`/app/workouts/active/guided`) with current-exercise visuals, collapsible video & cues, rest timer presets, unilateral set logging, and workout completion.
+- Added **Guided Yoga Mode** (`/app/yoga/routines/:routineKey/practice`) with live pose hold timer, Left/Right transitions, breathing guidance, next-pose preview, and real `yoga` session logging excluded from strength volume.
+
+## 2026-12-23 · Phase 18
+
+- Integrated **44** verified open-license Wikimedia Commons demonstration images (with stored source URL, creator attribution, and license) and **3** YouTube oEmbed-verified educational video tutorials (`push-up`, `barbell-bench-press`, `bodyweight-squat`) into `server/src/exercises/catalog-media.ts`.
+- Allowlisted `https://thumb.wikimedia.org` alongside `https://upload.wikimedia.org` in Helmet CSP (zero wildcards) and included `media`/`videos` in `--enrich-reference`.
+- Added lazy-loaded `ExerciseThumbnail` previews with error fallback across Exercise Library, Yoga Library, and Saved Exercises cards.
+- Added `server/test/media.test.ts` validating open-license origins, attributions, and catalog key mappings.
+
 ## 2026-12-23 · Phase 17
 
 - Added **37** Yoga poses and Pranayama breathing guides (Standing, Sitting, Backbend, Balancing, Relaxation/Recovery, Inversions, and 7 Pranayama practices) bringing the catalog to **163 unique entries**, all tracked as `timed` with Sanskrit names, alignment cues, counterposes, and explicit safety notices on advanced inversions and `Kapalabhati`.

@@ -261,16 +261,23 @@ function WorkoutEditor({ workout }: { workout: Workout }) {
       {active && <RestTimer deadline={draft.timerEndsAt} onChange={draft.setTimer} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-semibold tracking-tight">Exercises</h2>
-        <ExercisePicker
-          disabled={
-            locked ||
-            fields.exercises.length >= workoutLimits.exercises ||
-            totalSets >= workoutLimits.sets
-          }
-          onPick={(exercise) =>
-            edit((value) => ({ ...value, exercises: [...value.exercises, newEntry(exercise)] }))
-          }
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          {active && fields.exercises.length > 0 && (
+            <Button asChild variant="secondary">
+              <Link to="/app/workouts/active/guided">Guided mode</Link>
+            </Button>
+          )}
+          <ExercisePicker
+            disabled={
+              locked ||
+              fields.exercises.length >= workoutLimits.exercises ||
+              totalSets >= workoutLimits.sets
+            }
+            onPick={(exercise) =>
+              edit((value) => ({ ...value, exercises: [...value.exercises, newEntry(exercise)] }))
+            }
+          />
+        </div>
       </div>
       {fields.exercises.length === 0 && (
         <EmptyState

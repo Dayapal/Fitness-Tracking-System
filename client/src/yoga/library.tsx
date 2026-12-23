@@ -15,6 +15,7 @@ import { Link } from "react-router";
 import { getAuthErrorMessage } from "../auth/api.ts";
 import { difficultyLabels, flexibilityLabels } from "../exercises/labels.ts";
 import { FavoriteButton } from "../learning/actions.tsx";
+import { ExerciseThumbnail } from "../learning/media.tsx";
 import { Button } from "../ui/button.tsx";
 import { Card } from "../ui/card.tsx";
 import { cn } from "../ui/classes.ts";
@@ -58,10 +59,10 @@ function PoseCard({ pose }: { pose: ExerciseDto }) {
         </span>
         <FavoriteButton exerciseId={pose.id} exerciseName={pose.name} compact />
       </div>
-      <Link
-        to={`/app/exercises/${pose.id}`}
-        className="group mt-3 block focus-visible:outline-offset-2"
-      >
+      <div className="mt-3">
+        <ExerciseThumbnail entry={pose} />
+      </div>
+      <Link to={`/app/exercises/${pose.id}`} className="group block focus-visible:outline-offset-2">
         <h2 className="flex items-start justify-between gap-2 text-base leading-snug font-semibold wrap-anywhere group-hover:text-accent">
           <span>{pose.name}</span>
           <ArrowUpRight

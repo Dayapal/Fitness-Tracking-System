@@ -2,6 +2,7 @@ import type { ExerciseInput } from "@repmetrics/shared";
 import { bodyweightCatalogAdditions } from "./catalog-bodyweight.ts";
 import { getExerciseEnrichment } from "./catalog-enrichment.ts";
 import { gymCatalogAdditions } from "./catalog-gym.ts";
+import { verifiedCatalogMedia } from "./catalog-media.ts";
 import { yogaCatalogEntries } from "./catalog-yoga.ts";
 
 // Original setup and movement cues for the shared reference catalog.
@@ -842,4 +843,7 @@ export const exerciseCatalog: (ExerciseInput & { catalogKey: string })[] = [
   ...bodyweightCatalogAdditions,
   ...gymCatalogAdditions,
   ...yogaCatalogEntries,
-];
+].map((entry) => ({
+  ...entry,
+  ...(verifiedCatalogMedia[entry.catalogKey] ?? {}),
+}));

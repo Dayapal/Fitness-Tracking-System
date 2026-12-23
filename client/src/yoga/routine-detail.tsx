@@ -74,6 +74,11 @@ export function YogaRoutineDetailPage() {
               ))}
             </div>
           </div>
+          <Button asChild>
+            <Link to={`/app/yoga/routines/${routine.routineKey}/practice`}>
+              Start guided practice
+            </Link>
+          </Button>
         </div>
       </header>
 

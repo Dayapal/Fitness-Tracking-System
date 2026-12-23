@@ -8,6 +8,8 @@ export const workoutLimits = {
   sets: 300,
   durationSeconds: 604800,
 } as const;
+export const workoutTypes = ["strength", "yoga", "mobility"] as const;
+export const setSides = ["left", "right", "both"] as const;
 export const workoutTitleSchema = z.string().trim().min(1).max(120);
 export const workoutStatusSchema = z.enum(["draft", "completed"]);
 export const workoutRevisionSchema = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
@@ -22,6 +24,7 @@ export const workoutSetSchema = z.strictObject({
   seconds: z.int().min(1).max(86400).optional(),
   restSeconds: z.int().min(0).max(3600).optional(),
   rpe: z.number().min(1).max(10).optional(),
+  side: z.enum(setSides).optional(),
 });
 export type WorkoutSet = z.infer<typeof workoutSetSchema>;
 export type WorkoutMeasurement = (typeof exerciseMeasurements)[number];
@@ -74,11 +77,15 @@ const entries = z
       context.addIssue({ code: "custom", message: "A workout can contain at most 300 sets." });
   });
 
-export const workoutCreateSchema = z.strictObject({ title: workoutTitleSchema.optional() });
+export const workoutCreateSchema = z.strictObject({
+  title: workoutTitleSchema.optional(),
+  workoutType: z.enum(workoutTypes).optional(),
+});
 export const workoutCompleteSchema = z.strictObject({ revision: workoutRevisionSchema });
 export const workoutPatchSchema = workoutCompleteSchema
   .extend({
     title: workoutTitleSchema.optional(),
+    workoutType: z.enum(workoutTypes).optional(),
     notes: z.string().max(2000).optional(),
     exercises: entries.optional(),
     startedAt: instant.optional(),
@@ -89,6 +96,7 @@ export const workoutPatchSchema = workoutCompleteSchema
 export const workoutSummarySchema = z.strictObject({
   id: objectIdSchema,
   title: workoutTitleSchema,
+  workoutType: z.enum(workoutTypes).optional(),
   startedAt: instant,
   completedAt: instant.nullable(),
   durationSeconds: z.int().min(0).max(workoutLimits.durationSeconds).nullable(),

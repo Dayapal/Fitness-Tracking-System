@@ -453,3 +453,60 @@ The first smoke run detected the occupied development ports. The next run receiv
 ### Prerequisites / skipped checks
 - 5 MongoDB-backed test suites remain skipped without `REPMETRICS_TEST_MONGODB_URI`.
 - Live MongoDB Atlas `repmetrics` and Railway deployment remain untouched until approved.
+
+## 2026-12-23 · Phase 18 (Verified Media & Video Sourcing Pass)
+
+| Check | Commands and results |
+| --- | --- |
+| Source verification | Queried Wikipedia + Wikimedia Commons APIs (44 exact open-license images verified; sample HEAD `HTTP 200`; 4 non-exact shared lead images excluded). Verified 3 YouTube tutorials via official `youtube.com/oembed` (`HTTP 200`); rejected 404 candidate IDs. |
+| Format | `npm run format` — passed (`prettier --write .`). |
+| Type check | `npm run typecheck` — passed (`tsc -p tsconfig.check.json`). |
+| Lint | `npm run lint` — passed (`eslint .`). |
+| Unit, component, catalog, yoga, and media tests | `npm test -- --pool=threads --maxWorkers=1 --hookTimeout=45000 --testTimeout=45000` — **14 test files passed, 5 skipped (35 tests passed, 38 skipped)** in 34.10s. New `server/test/media.test.ts` (1/1) passed. |
+| Production build | `npm run build` — passed (`vite build` built in 3.79s; `media` chunk 6.27 kB / 2.56 kB gzip, `detail` 13.30 kB / 4.14 kB gzip, `index` 405.32 kB / 130.24 kB gzip). |
+
+### Prerequisites / skipped checks
+- 5 MongoDB-backed test suites remain skipped without `REPMETRICS_TEST_MONGODB_URI`.
+- Live MongoDB Atlas `repmetrics` and Railway deployment remain untouched until approved.
+- Remaining catalog items without verified open-license media cleanly render the honest RepMetrics visual guide and video fallback components.
+
+## 2026-12-23 · Phase 19 (Guided Workout Mode & Guided Yoga Mode)
+
+| Check | Commands and results |
+| --- | --- |
+| Type check | `npm run typecheck` — passed (`tsc -p tsconfig.check.json`). |
+| Lint | `npm run lint` — passed (`eslint .`) after moving the `remaining === 0` transition inside `setInterval` in `client/src/yoga/guided.tsx` to satisfy `react-hooks/set-state-in-effect`. |
+| Format | `npm run format:check` — passed (`All matched files use Prettier code style!`). |
+| Unit, component, catalog, yoga, and media tests | `npm test -- --pool=threads --maxWorkers=1 --hookTimeout=45000 --testTimeout=45000` — **14 test files passed, 5 skipped (36 tests passed, 38 skipped)** in 30.56s. New `shared/test/workouts.test.ts` assertion verifies `side` and `workoutType` validation. |
+| Production build | `npm run build` — passed (`vite build` built in 2.89s; yoga guided `6.84 kB` / `2.70 kB` gzip, workout guided `10.32 kB` / `3.65 kB` gzip, `index` `406.35 kB` / `130.56 kB` gzip). |
+
+### Prerequisites / skipped checks
+- 5 MongoDB-backed test suites remain skipped without `REPMETRICS_TEST_MONGODB_URI`.
+- Live MongoDB Atlas `repmetrics` and Railway deployment remain untouched until approved.
+
+## 2026-12-23 · Phase 20 (Training Plans, Yoga Analytics & Admin CMS)
+
+| Check | Commands and results |
+| --- | --- |
+| Type check | `npm run typecheck` — passed (`tsc -p tsconfig.check.json`) after tightening `GET /plans/starters` query parsing with strict Zod. |
+| Lint | `npm run lint` — passed (`eslint .`). |
+| Format | `npm run format:check` — passed (`All matched files use Prettier code style!`). |
+| Unit, component, catalog, yoga, media, and plans tests | `npm test -- --pool=threads --maxWorkers=1 --hookTimeout=45000 --testTimeout=45000` — **15 test files passed, 5 skipped (38 tests passed, 38 skipped)** in 33.03s. Initial `server/test/plans.test.ts` caught a swallowed async rejection in `requireAdmin`; fixed to an async Express 5 handler and verified passing (2/2). |
+| Production build | `npm run build` — passed (`vite build` built in 4.45s; admin content `3.56 kB` / `1.57 kB` gzip, plans `6.51 kB` / `2.30 kB` gzip, `index` `407.25 kB` / `130.71 kB` gzip). |
+
+### Prerequisites / skipped checks
+- 5 MongoDB-backed test suites remain skipped without `REPMETRICS_TEST_MONGODB_URI`.
+- Live MongoDB Atlas `repmetrics` and Railway deployment remain untouched until approved.
+
+## 2026-12-23 · Phase 21 (Final QA, Audit & Delivery Report)
+
+| Check | Result |
+| --- | --- |
+| Express vs OpenAPI audit | **63 Express routes / 63 OpenAPI operations** — zero missing, zero extra. |
+| Secret & git-ignore scan | Scanned 41 modified/untracked files — **0** secret pattern hits; `.env` confirmed ignored by `.gitignore:7`. |
+| Compiled catalog verification | **163** exercises (`bodyweight`: 53, `gym`: 73, `yoga`: 37), **44** verified open-license Wikimedia Commons images, **3** oEmbed-verified YouTube tutorials, **10** yoga routines, **18** starter training plans (`home`: 5, `gym`: 7, `yoga`: 6). |
+| Source checks | Re-verified `npm run format:check`, `npm run typecheck`, `npm run lint`, and `git diff --check` below. Reused Phase 20 Vitest (`38` passed, `38` skipped) and Vite production build (`4.45s`) because Phase 21 made documentation edits only. |
+
+### Open items before live release of Phases 15–21
+- Start a local loopback MongoDB replica set (`REPMETRICS_TEST_MONGODB_URI`) to execute the 5 skipped MongoDB-backed test suites (`auth`, `account-settings`, `empty-database`, `favorites`, `workouts`) and Playwright E2E checks across the new screens.
+- Explicit user authorization required before pushing Phases 15–21 to GitHub (auto-deploys Railway) and running `node server/dist/exercises/seed-cli.js --enrich-reference` against Atlas `repmetrics`.

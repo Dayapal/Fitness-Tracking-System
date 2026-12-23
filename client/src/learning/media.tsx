@@ -26,6 +26,26 @@ function VisualPlaceholder({ entry, message }: { entry: ExerciseDto; message: st
   );
 }
 
+export function ExerciseThumbnail({ entry }: { entry: ExerciseDto }) {
+  const [failed, setFailed] = useState(false);
+  const first = entry.media?.[0];
+  if (!first || failed) return null;
+  return (
+    <div className="mb-3 overflow-hidden rounded-lg border border-border bg-page">
+      <div className="aspect-[16/9] w-full">
+        <img
+          src={first.url}
+          alt={first.alt}
+          loading="lazy"
+          decoding="async"
+          className="size-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function ExerciseMediaGallery({ entry }: { entry: ExerciseDto }) {
   const media = entry.media ?? [];
   const [selectedIndex, setSelectedIndex] = useState(0);

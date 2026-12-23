@@ -7,6 +7,7 @@ const ownedCollections = [
   "idempotencyReceipts",
   "achievements",
   "goals",
+  "trainingPlans",
   "templates",
   "workouts",
   "userFavorites",

@@ -52,6 +52,8 @@ export async function importExerciseCatalog(
         ...(fields.holdSecondsDefault !== undefined
           ? { holdSecondsDefault: fields.holdSecondsDefault }
           : {}),
+        ...(fields.media !== undefined ? { media: fields.media } : {}),
+        ...(fields.videos !== undefined ? { videos: fields.videos } : {}),
       };
       const onInsert = { ...identity, ...fields, createdAt: when, updatedAt: when };
       for (const key of Object.keys(enrichable)) delete (onInsert as Record<string, unknown>)[key];

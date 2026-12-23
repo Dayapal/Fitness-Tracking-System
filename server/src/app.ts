@@ -3,8 +3,12 @@ import path from "node:path";
 import type { HealthResponse } from "@repmetrics/shared";
 import express from "express";
 import type { ErrorRequestHandler } from "express";
+import type { Connection } from "mongoose";
+import { createAdminContentRoutes } from "./admin/content.ts";
 import { createAnalyticsRoutes } from "./analytics/routes.ts";
 import type { AnalyticsService } from "./analytics/service.ts";
+import { createYogaAnalyticsRoutes } from "./analytics/yoga.ts";
+import type { YogaAnalyticsService } from "./analytics/yoga.ts";
 import { createAuthRoutes } from "./auth/routes.ts";
 import type { AuthRouteOptions } from "./auth/routes.ts";
 import { createExerciseRoutes } from "./exercises/routes.ts";
@@ -16,6 +20,8 @@ import type { FavoriteService } from "./learning/favorites.ts";
 import type { Logger } from "./logger.ts";
 import { createPlanningRoutes } from "./planning/routes.ts";
 import type { PlanningService } from "./planning/service.ts";
+import { createPlanRoutes } from "./plans/service.ts";
+import type { PlanService } from "./plans/service.ts";
 import { createWorkoutRoutes } from "./workouts/routes.ts";
 import type { WorkoutService } from "./workouts/service.ts";
 import { createYogaRoutes } from "./yoga/service.ts";
@@ -26,9 +32,12 @@ interface AppOptions {
   logger: Logger;
   clientDirectory?: string;
   authentication?: AuthRouteOptions;
+  database?: Connection;
   exercises?: ExerciseService;
   favorites?: FavoriteService;
   yoga?: YogaService;
+  yogaAnalytics?: YogaAnalyticsService;
+  plans?: PlanService;
   workouts?: WorkoutService;
   analytics?: AnalyticsService;
   planning?: PlanningService;
@@ -78,9 +87,12 @@ export function createApp({
   logger,
   clientDirectory,
   authentication,
+  database,
   exercises,
   favorites,
   yoga,
+  yogaAnalytics,
+  plans,
   workouts,
   analytics,
   planning,
@@ -140,8 +152,11 @@ export function createApp({
   api.use(createExerciseRoutes(exercises, authentication?.service));
   api.use(createFavoriteRoutes(favorites, authentication?.service));
   api.use(createYogaRoutes(yoga, exercises, authentication?.service));
+  api.use(createPlanRoutes(plans, authentication?.service));
   api.use(createWorkoutRoutes(workouts, authentication?.service));
+  api.use(createYogaAnalyticsRoutes(yogaAnalytics, authentication?.service));
   api.use(createAnalyticsRoutes(analytics, authentication?.service));
+  api.use(createAdminContentRoutes(database, authentication?.service));
   api.use(createPlanningRoutes(planning, authentication?.service));
 
   app.use("/api/v1", api);

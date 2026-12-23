@@ -1,5 +1,5 @@
 import { exerciseMeasurements, muscles } from "@repmetrics/shared";
-import { workoutLimits } from "@repmetrics/shared/workouts";
+import { setSides, workoutLimits, workoutTypes } from "@repmetrics/shared/workouts";
 import { Schema } from "mongoose";
 import type { Connection, InferSchemaType, Types } from "mongoose";
 
@@ -13,6 +13,7 @@ const setSchema = new Schema(
     seconds: { type: Number, min: 1, max: 86400 },
     restSeconds: { type: Number, min: 0, max: 3600 },
     rpe: { type: Number, min: 1, max: 10 },
+    side: { type: String, enum: setSides },
   } as const,
   { _id: false },
 );
@@ -44,6 +45,7 @@ const workoutSchema = new Schema(
     revision: { type: Number, required: true, min: 0, default: 0 },
     title: { type: String, required: true, maxlength: 120 },
     titleSearch: { type: String, required: true },
+    workoutType: { type: String, enum: workoutTypes },
     notes: { type: String, maxlength: 2000, default: "" },
     startedAt: { type: Date, required: true },
     completedAt: { type: Date, default: null },

@@ -22,6 +22,7 @@ import { EmptyState, ErrorNotice, LoadingState } from "../ui/states.tsx";
 import { useWorkspaceAccount } from "../workspace/data.tsx";
 import { AddToWorkoutButton, FavoriteButton } from "./actions.tsx";
 import { favoriteKeys, listFavorites } from "./api.ts";
+import { ExerciseThumbnail } from "./media.tsx";
 
 export function SavedExercisesPage() {
   const { ownerId, accessToken } = useWorkspaceAccount();
@@ -96,9 +97,12 @@ export function SavedExercisesPage() {
                     </span>
                     <FavoriteButton exerciseId={entry.id} exerciseName={entry.name} compact />
                   </div>
+                  <div className="mt-3">
+                    <ExerciseThumbnail entry={entry} />
+                  </div>
                   <Link
                     to={`/app/exercises/${entry.id}`}
-                    className="group mt-3 block rounded-sm focus-visible:outline-offset-2"
+                    className="group block rounded-sm focus-visible:outline-offset-2"
                   >
                     <h2 className="flex items-center justify-between gap-2 text-base leading-snug font-semibold wrap-anywhere group-hover:text-accent">
                       <span>{entry.name}</span>

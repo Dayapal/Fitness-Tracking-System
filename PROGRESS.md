@@ -273,6 +273,69 @@ Updated auth and API wiring, server startup, workspace navigation, lazy routes, 
 | Server | `server/src/exercises/catalog-yoga.ts`, `server/src/exercises/catalog.ts`, `server/src/exercises/seed-cli.ts`, `server/src/yoga/routines-catalog.ts`, `server/src/yoga/service.ts`, `server/src/app.ts`, `server/src/index.ts`, `server/test/yoga.test.ts` |
 | Client | `client/src/yoga/api.ts`, `client/src/yoga/library.tsx`, `client/src/yoga/routine-detail.tsx`, `client/src/learning/explore.tsx`, `client/src/routes.tsx` |
 
+## Phase 18 · Verified Media & Video Sourcing Pass
+
+**Status** Completed locally on 2026-12-23 (format, typecheck, lint, unit/component/catalog/yoga/media tests, and production build passed; MongoDB-backed API/E2E checks skipped without `REPMETRICS_TEST_MONGODB_URI`).
+
+- Verified **44** open-license (CC / Public Domain) Wikimedia Commons images via the Wikipedia/Wikimedia APIs (with exact `sourceUrl`, `attribution`, `license`, and `HTTP 200` check; removed non-exact shared lead images like `side-plank` / `wide-push-up` / `barbell-hip-thrust` / `supta-baddha-konasana`).
+- Verified **3** live embeddable YouTube educational demonstrations via YouTube's official oEmbed endpoint (`push-up`, `barbell-bench-press`, `bodyweight-squat`), rejecting 404/unverified search results rather than inventing IDs.
+- Stored verified media cleanly in `server/src/exercises/catalog-media.ts`, wired into `catalog.ts` and `seed.ts` (`--enrich-reference`), and updated Helmet CSP explicitly without wildcards to allow `https://upload.wikimedia.org` and `https://thumb.wikimedia.org`.
+- Added lazy-loaded `ExerciseThumbnail` previews with error fallback on Exercise Library, Yoga Library, and Saved Exercises cards.
+- Added `server/test/media.test.ts` enforcing catalog-key integrity, allowlisted HTTPS origins, open licenses, and valid YouTube URLs/IDs.
+
+### Phase 18 files
+
+| Area | Created or updated files |
+| --- | --- |
+| Server | `server/src/exercises/catalog-media.ts`, `server/src/exercises/catalog.ts`, `server/src/exercises/seed.ts`, `server/src/http-policy.ts`, `server/test/favorites.test.ts`, `server/test/media.test.ts` |
+| Client | `client/src/learning/media.tsx`, `client/src/exercises/library.tsx`, `client/src/yoga/library.tsx`, `client/src/learning/saved.tsx` |
+
+## Phase 19 · Guided Workout Mode & Guided Yoga Mode
+
+**Status** Completed locally on 2026-12-23 (format, typecheck, lint, unit/component/catalog/yoga/media tests, and production build passed; MongoDB-backed API/E2E checks skipped without `REPMETRICS_TEST_MONGODB_URI`).
+
+- Added optional, backward-compatible `side` (`left` | `right` | `both`) on workout sets and `workoutType` (`strength` | `yoga` | `mobility`) on workouts across `@repmetrics/shared/workouts`, Mongoose `workouts` schema, and `server/src/workouts/service.ts`.
+- Built **Guided Training Mode** (`client/src/workouts/guided.tsx`, `/app/workouts/active/guided`): single-exercise focus with progress bar, `ExerciseMediaGallery`, collapsible video & form cues, thumb-friendly set logging (with unilateral L/R/Both selector), quick-preset rest timer with pause/resume, Prev/Next navigation, and real workout completion.
+- Built **Guided Yoga Mode** (`client/src/yoga/guided.tsx`, `/app/yoga/routines/:routineKey/practice`): pose visuals, large tabular hold countdown timer, automatic Left/Right switching on `sides: "each"`, Pause/Resume/Restart, breathing & transition cues, next-pose preview, and **"Complete & log session"** saving real completed `workoutType: "yoga"` timed sessions (excluded from strength volume).
+- Linked **Guided mode** from the active workout editor and **Start guided practice** from every Yoga Routine Detail page. Updated `shared/test/workouts.test.ts`, `API_CONTRACT.md`, and `DATABASE_SCHEMA.md`.
+
+### Phase 19 files
+
+| Area | Created or updated files |
+| --- | --- |
+| Shared & Docs | `shared/src/workouts.ts`, `shared/test/workouts.test.ts`, `API_CONTRACT.md`, `DATABASE_SCHEMA.md` |
+| Server | `server/src/workouts/models.ts`, `server/src/workouts/service.ts` |
+| Client | `client/src/workouts/api.ts`, `client/src/workouts/editor.tsx`, `client/src/workouts/guided.tsx`, `client/src/yoga/routine-detail.tsx`, `client/src/yoga/guided.tsx`, `client/src/routes.tsx` |
+
+## Phase 20 · Training Plans, Yoga Analytics & Admin CMS
+
+**Status** Completed locally on 2026-12-23 (typecheck, lint, format, unit/component/catalog/yoga/media/plans tests, and production build passed; MongoDB-backed API/E2E checks skipped without `REPMETRICS_TEST_MONGODB_URI`).
+
+- Authored **18** starter training plans (`server/src/plans/catalog.ts`) across Home (5), Gym (7), and Yoga (6) with every `exerciseKey` and `routineKey` verified against the real catalogs.
+- Added `trainingPlans` collection (purged on account deletion), owner-scoped `/api/v1/plans/*` CRUD with strict Zod validation, **Training Plan Explorer** (`/app/plans`), and **Plan Detail & Editor** (`/app/plans/:planId`).
+- Added `GET /api/v1/analytics/yoga` (`server/src/analytics/yoga.ts`) and the **Yoga & Mobility Practice** panel inside `/app/analytics`, reporting sessions, total timed hold duration, poses practiced, and consistency % cleanly separated from strength volume.
+- Added RBAC-protected `/api/v1/admin/content/*` endpoints (`server/src/admin/content.ts`) checking `users.role === "admin"` in MongoDB (fixed async Express 5 error propagation caught by our test!) and the Admin Content CMS page (`/app/admin/content`).
+- Added `server/test/plans.test.ts` (2/2 passing) and synced `docs/openapi.yaml`, `API_CONTRACT.md`, and `DATABASE_SCHEMA.md`.
+
+### Phase 20 files
+
+| Area | Created or updated files |
+| --- | --- |
+| Shared & Docs | `shared/src/plans.ts`, `shared/src/index.ts`, `docs/openapi.yaml`, `API_CONTRACT.md`, `DATABASE_SCHEMA.md` |
+| Server | `server/src/plans/catalog.ts`, `server/src/plans/service.ts`, `server/src/analytics/yoga.ts`, `server/src/admin/content.ts`, `server/src/auth/deletion.ts`, `server/src/app.ts`, `server/src/index.ts`, `server/test/plans.test.ts` |
+| Client | `client/src/plans/pages.tsx`, `client/src/analytics/yoga-panel.tsx`, `client/src/analytics/pages.tsx`, `client/src/admin/content.tsx`, `client/src/workspace/shell.tsx`, `client/src/routes.tsx` |
+
+## Phase 21 · Final QA, Audit & Delivery Report
+
+**Status** Completed locally on 2026-12-23.
+
+- Cross-checked all Express routes in `server/src` against `docs/openapi.yaml`: **63 / 63 exact match** (zero missing, zero extra).
+- Verified compiled catalog, media, routine, and plan counts: **163** exercises (**53** bodyweight, **73** gym, **37** yoga/pranayama), **44** verified Wikimedia Commons CC/Public Domain images, **3** oEmbed-verified YouTube tutorials, **10** yoga routines, and **18** starter training plans (**5** home, **7** gym, **6** yoga).
+- Scanned all **41** modified/untracked files for accidental credentials/keys: **0** hits; `.env` confirmed git-ignored.
+- Updated `ARCHITECTURE.md`, `README.md`, `KNOWN_ISSUES.md`, `PROGRESS.md`, `CHANGELOG.md`, and `TEST_REPORT.md`.
+- Final `format:check`, `typecheck`, `lint`, and `git diff --check` passed. Phase 20's green Vitest (`15 passed, 5 skipped — 38 passed, 38 skipped`) and production build (`4.45s`) remain current since Phase 21 changed documentation only.
+- Live Railway (`b619361`) and MongoDB Atlas `repmetrics` (59 original exercises) remain untouched until the user authorizes pushing, redeploying, and running `--enrich-reference`.
+
 ## Remaining environment checks
 
 - Local implementation and the portfolio audit close the planned roadmap.

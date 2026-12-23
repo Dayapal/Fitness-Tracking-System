@@ -15,6 +15,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { getAuthErrorMessage } from "../auth/api.ts";
 import { AddToWorkoutButton, FavoriteButton } from "../learning/actions.tsx";
+import { ExerciseThumbnail } from "../learning/media.tsx";
 import { Button } from "../ui/button.tsx";
 import { Card } from "../ui/card.tsx";
 import { cn } from "../ui/classes.ts";
@@ -114,9 +115,12 @@ function ExerciseCard({ entry }: { entry: ExerciseDto }) {
         </span>
         <FavoriteButton exerciseId={entry.id} exerciseName={entry.name} compact />
       </div>
+      <div className="mt-3">
+        <ExerciseThumbnail entry={entry} />
+      </div>
       <Link
         to={entry.id}
-        className="group mt-3 block rounded-sm focus-visible:outline-offset-2"
+        className="group block rounded-sm focus-visible:outline-offset-2"
         aria-label={entry.name}
       >
         <h2 className="flex items-start justify-between gap-2 text-base leading-snug font-semibold wrap-anywhere group-hover:text-accent">

@@ -376,6 +376,124 @@ paths:
           $ref: "#/components/responses/AuthDenied"
         default:
           $ref: "#/components/responses/AuthError"
+  /plans/starters:
+    get:
+      operationId: listStarterPlans
+      summary: List 18 starter training plans across Home, Gym, and Yoga
+      security:
+        - AccessToken: []
+      parameters:
+        - { name: category, in: query, schema: { enum: [home, gym, yoga] } }
+      responses:
+        "200":
+          description: Starter training plan list.
+  /plans:
+    get:
+      operationId: listUserPlans
+      summary: List editable training plans owned by the signed-in account
+      security:
+        - AccessToken: []
+      responses:
+        "200":
+          description: Owned training plans.
+    post:
+      operationId: createUserPlan
+      summary: Copy a starter plan into an editable workspace plan
+      security:
+        - AccessToken: []
+      responses:
+        "201":
+          description: Plan copied.
+  /plans/{planId}:
+    get:
+      operationId: getUserPlan
+      summary: Get an owned training plan
+      security:
+        - AccessToken: []
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          description: Owned training plan detail.
+    patch:
+      operationId: updateUserPlan
+      summary: Edit an owned training plan schedule or name
+      security:
+        - AccessToken: []
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          description: Updated training plan.
+    delete:
+      operationId: deleteUserPlan
+      summary: Delete an owned training plan
+      security:
+        - AccessToken: []
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "204":
+          description: Plan deleted.
+  /analytics/yoga:
+    get:
+      operationId: getYogaAnalytics
+      summary: Summarize completed yoga and mobility sessions and hold duration
+      security:
+        - AccessToken: []
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: timezone, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Yoga and mobility practice summary (separate from strength volume).
+  /admin/content/exercises:
+    get:
+      operationId: adminListCatalogExercises
+      summary: List shared catalog exercises for administrators
+      security:
+        - AccessToken: []
+      responses:
+        "200":
+          description: Catalog entries for admin review.
+        "403":
+          description: Administrator privileges required.
+    post:
+      operationId: adminCreateCatalogExercise
+      summary: Create a shared catalog exercise (admin only)
+      security:
+        - AccessToken: []
+      responses:
+        "201":
+          description: Catalog entry created.
+        "403":
+          description: Administrator privileges required.
+  /admin/content/exercises/{exerciseId}:
+    patch:
+      operationId: adminUpdateCatalogExercise
+      summary: Update a shared catalog exercise or publication status (admin only)
+      security:
+        - AccessToken: []
+      parameters:
+        - name: exerciseId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          description: Catalog entry updated.
+        "403":
+          description: Administrator privileges required.
   /yoga/poses:
     get:
       operationId: listYogaPoses

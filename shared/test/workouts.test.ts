@@ -53,3 +53,17 @@ it("rejects duplicate set IDs across entries and extra private workout fields", 
     workoutPatchSchema.safeParse({ revision: 0, exercises: entries.slice(0, 1) }).success,
   ).toBe(true);
 });
+
+it("accepts optional unilateral side and workoutType without breaking legacy sets", () => {
+  expect(
+    workoutSetSchema.safeParse({ setId: uuid, completed: true, reps: 10, side: "left" }).success,
+  ).toBe(true);
+  expect(
+    workoutSetSchema.safeParse({ setId: uuid, completed: true, reps: 10, side: "invalid" }).success,
+  ).toBe(false);
+  expect(
+    workoutPatchSchema.safeParse({ revision: 1, workoutType: "yoga", title: "Morning Yoga" })
+      .success,
+  ).toBe(true);
+  expect(workoutPatchSchema.safeParse({ revision: 1, workoutType: "cardio" }).success).toBe(false);
+});

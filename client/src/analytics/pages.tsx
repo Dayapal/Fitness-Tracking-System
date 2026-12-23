@@ -9,6 +9,7 @@ import { MusclePanels } from "./muscles.tsx";
 import { Comparison, Kpis, PanelError, PanelLoading, TrainingTrends } from "./panels.tsx";
 import { RangeControls, useAnalyticsRange } from "./range.tsx";
 import { StrengthPanel } from "./strength.tsx";
+import { YogaAnalyticsPanel } from "./yoga-panel.tsx";
 
 const sections = [
   { path: "/app/analytics", title: "Trends" },
@@ -86,6 +87,13 @@ export function AnalyticsPage() {
           <Kpis data={report.data} units={units} />
           <TrainingTrends data={report.data} units={units} bucket={bucket} />
           <Comparison data={report.data} units={units} />
+          <YogaAnalyticsPanel
+            range={{
+              from: report.data.range.from,
+              to: report.data.range.to,
+              timezone: report.data.range.timezone,
+            }}
+          />
         </>
       )}
     </div>

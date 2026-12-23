@@ -4,7 +4,11 @@ import {
   workoutHistoryResponseSchema,
   workoutResponseSchema,
 } from "@repmetrics/shared/workouts";
-import type { WorkoutHistoryFilters, WorkoutPatch } from "@repmetrics/shared/workouts";
+import type {
+  WorkoutCreate,
+  WorkoutHistoryFilters,
+  WorkoutPatch,
+} from "@repmetrics/shared/workouts";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../auth/api.ts";
 import { useWorkspaceAccount } from "../workspace/data.tsx";
@@ -32,7 +36,8 @@ async function postWorkout(token: string, url: string, key: string, body?: objec
   return workoutResponseSchema.parse(await response.json()).data;
 }
 
-export const startWorkout = (token: string, key: string) => postWorkout(token, path(), key, {});
+export const startWorkout = (token: string, key: string, body: WorkoutCreate = {}) =>
+  postWorkout(token, path(), key, body);
 export const finishWorkout = (token: string, id: string, revision: number, key: string) =>
   postWorkout(token, `${path(id)}/complete`, key, { revision });
 export const duplicateWorkout = (token: string, id: string, key: string) =>
