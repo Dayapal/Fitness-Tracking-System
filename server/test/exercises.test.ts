@@ -167,7 +167,11 @@ describe.skipIf(!uri)("exercise library with real MongoDB", () => {
       })
       .expect(200);
     const list = exerciseListResponseSchema.parse(response.body);
-    expect(list.data.map((entry) => entry.name)).toEqual(["Barbell Bench Press"]);
+    expect(list.data.map((entry) => entry.name)).toEqual([
+      "Barbell Bench Press",
+      "Close-Grip Bench Press",
+      "Incline Barbell Bench Press",
+    ]);
     expect(list.data[0]?.secondaryMuscles).toContain("triceps");
     expect(list.meta).toEqual({ limit: 25, hasMore: false, nextCursor: null });
     const empty = await api.get(path).set(bearer(first)).query({ q: "Bench [" }).expect(200);

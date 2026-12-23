@@ -11,6 +11,7 @@ import { digestToken } from "../src/auth/credentials.ts";
 import { purgeDeletedAccounts } from "../src/auth/deletion.ts";
 import { createAuthService } from "../src/auth/service.ts";
 import { openDatabase } from "../src/database.ts";
+import { exerciseCatalog } from "../src/exercises/catalog.ts";
 import { importExerciseCatalog } from "../src/exercises/seed.ts";
 import { createExerciseService } from "../src/exercises/service.ts";
 import type { ExerciseService } from "../src/exercises/service.ts";
@@ -317,7 +318,9 @@ describe.skipIf(!uri)("account settings with a real MongoDB replica set", () => 
       "passwordResetTokens",
     ])
       expect(await database.collection(collection).countDocuments({ ownerId })).toBe(0);
-    expect(await database.collection("exercises").countDocuments({ ownerId: null })).toBe(59);
+    expect(await database.collection("exercises").countDocuments({ ownerId: null })).toBe(
+      exerciseCatalog.length,
+    );
     await profile(foreign.accessToken).expect(200);
   }, 45_000);
 });

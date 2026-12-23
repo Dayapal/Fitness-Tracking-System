@@ -334,7 +334,7 @@ Updated auth and API wiring, server startup, workspace navigation, lazy routes, 
 - Scanned all **41** modified/untracked files for accidental credentials/keys: **0** hits; `.env` confirmed git-ignored.
 - Updated `ARCHITECTURE.md`, `README.md`, `KNOWN_ISSUES.md`, `PROGRESS.md`, `CHANGELOG.md`, and `TEST_REPORT.md`.
 - Final `format:check`, `typecheck`, `lint`, and `git diff --check` passed. Phase 20's green Vitest (`15 passed, 5 skipped — 38 passed, 38 skipped`) and production build (`4.45s`) remain current since Phase 21 changed documentation only.
-- Live Railway (`b619361`) and MongoDB Atlas `repmetrics` (59 original exercises) remain untouched until the user authorizes pushing, redeploying, and running `--enrich-reference`.
+- Live deployment completed on 2026-12-23: pushed `0c5685c` (fixing the `--enrich-reference` `updatedAt` conflict), enriched Atlas `repmetrics` (**163** exercises: 59 enriched + 104 inserted, **10** `yogaRoutines` inserted), deployed Railway `277bf737-5d3d-45ba-95df-ec414331a70b` (`SUCCESS`), verified live HTTPS routes/CSP/auth guards, and passed **20 / 20** real-MongoDB Vitest files (**76 / 76** tests).
 
 ## Remaining environment checks
 

@@ -5,6 +5,7 @@ import {
   exerciseListResponseSchema,
   exerciseResponseSchema,
 } from "@repmetrics/shared";
+import type { ExerciseDto } from "@repmetrics/shared";
 import {
   activeWorkoutResponseSchema,
   exercisePerformanceResponseSchema,
@@ -64,15 +65,21 @@ describe.skipIf(!uri)("workout engine with real MongoDB", () => {
       }),
     );
     const { accessToken } = await register();
-    const catalog = exerciseListResponseSchema.parse(
-      (
-        await api
-          .get(exercisesPath)
-          .query({ limit: 100 })
-          .auth(accessToken, { type: "bearer" })
-          .expect(200)
-      ).body,
-    ).data;
+    const catalog: ExerciseDto[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = exerciseListResponseSchema.parse(
+        (
+          await api
+            .get(exercisesPath)
+            .query({ limit: 100, ...(cursor ? { cursor } : {}) })
+            .auth(accessToken, { type: "bearer" })
+            .expect(200)
+        ).body,
+      );
+      catalog.push(...page.data);
+      cursor = page.meta.nextCursor ?? undefined;
+    } while (cursor);
     function find(name: string) {
       const exercise = catalog.find((item) => item.name === name);
       if (!exercise) throw new Error(`Missing development fixture: ${name}`);

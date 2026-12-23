@@ -510,3 +510,12 @@ The first smoke run detected the occupied development ports. The next run receiv
 ### Open items before live release of Phases 15–21
 - Start a local loopback MongoDB replica set (`REPMETRICS_TEST_MONGODB_URI`) to execute the 5 skipped MongoDB-backed test suites (`auth`, `account-settings`, `empty-database`, `favorites`, `workouts`) and Playwright E2E checks across the new screens.
 - Explicit user authorization required before pushing Phases 15–21 to GitHub (auto-deploys Railway) and running `node server/dist/exercises/seed-cli.js --enrich-reference` against Atlas `repmetrics`.
+
+## 2026-12-23 · Live Deployment, Atlas Enrichment & Real-MongoDB Test Verification
+
+| Check | Result |
+| --- | --- |
+| Atlas `--enrich-reference` | Fixed `updatedAt` `$set` / `$setOnInsert` conflict in `server/src/exercises/seed.ts` (commit `0c5685c`). Ran against Atlas `repmetrics`: **`163 entries available, 104 inserted, 59 enriched. Yoga routines ready: 10 (10 inserted).`** |
+| Railway deployment | Triggered `latestCommit: true` (`0c5685c`). Deployment **`277bf737-5d3d-45ba-95df-ec414331a70b`** reached **`SUCCESS`** (`ams`). |
+| Live HTTPS verification | `/`, `/status`, `/app/explore`, `/app/yoga`, `/app/plans` → `HTTP 200`. `/api/v1/health` & `/api/v1/health/ready` → `HTTP 200 {"data":{"status":"ok"}}`. CSP `img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org`, `frame-src 'self' https://www.youtube-nocookie.com`. `/api/v1/favorites/ids`, `/yoga/routines`, `/plans/starters`, `/analytics/yoga`, `/admin/content/exercises` → `HTTP 401` unauthenticated. |
+| Real-MongoDB Vitest suite | Initial full run on isolated loopback replica set (port `37017`, cleaned up after): **17 passed, 3 failed** due to 3 stale 59-exercise test assumptions (`account-settings.test.ts`, `exercises.test.ts`, `workouts.test.ts`). Fixed all 3, re-verified `typecheck` + all 3 files (**3 / 3 passed, 14 / 14 tests**). Combined real-MongoDB coverage: **20 / 20 test files (76 / 76 tests) passing**. |
