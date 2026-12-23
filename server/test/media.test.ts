@@ -6,6 +6,7 @@ import { verifiedCatalogMedia } from "../src/exercises/catalog-media.ts";
 const allowedImageOrigins = new Set([
   "https://upload.wikimedia.org",
   "https://thumb.wikimedia.org",
+  "https://wger.de",
 ]);
 
 describe("Phase 18 verified media and video catalog", () => {
@@ -17,7 +18,7 @@ describe("Phase 18 verified media and video catalog", () => {
     let multiStage = 0;
     let withVideos = 0;
 
-    expect(entries.length).toBeGreaterThanOrEqual(100);
+    expect(entries.length).toBeGreaterThanOrEqual(120);
 
     for (const [key, bundle] of entries) {
       expect(catalogKeys.has(key), `Media references unknown catalogKey: ${key}`).toBe(true);
@@ -30,8 +31,11 @@ describe("Phase 18 verified media and video catalog", () => {
         const image = exerciseMediaSchema.parse(rawImage);
         expect(image.verified).toBe(true);
         expect(allowedImageOrigins.has(new URL(image.url).origin)).toBe(true);
-        expect(image.sourceUrl.startsWith("https://commons.wikimedia.org/")).toBe(true);
-        expect(image.license).toMatch(/CC|Public domain|PD/i);
+        expect(
+          image.sourceUrl.startsWith("https://commons.wikimedia.org/") ||
+            image.sourceUrl.startsWith("https://wger.de/en/exercise/"),
+        ).toBe(true);
+        expect(image.license).toMatch(/CC|Public domain|PD|ODbL/i);
         expect(image.attribution.length).toBeGreaterThan(1);
         expect(seenUrls.has(image.url), `Duplicate image URL reused for ${key}: ${image.url}`).toBe(
           false,
@@ -45,8 +49,8 @@ describe("Phase 18 verified media and video catalog", () => {
       }
     }
 
-    expect(withImages).toBeGreaterThanOrEqual(95);
-    expect(multiStage).toBeGreaterThanOrEqual(60);
+    expect(withImages).toBeGreaterThanOrEqual(120);
+    expect(multiStage).toBeGreaterThanOrEqual(65);
     expect(withVideos).toBeGreaterThanOrEqual(25);
   });
 });

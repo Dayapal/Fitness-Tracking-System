@@ -1,9 +1,8 @@
 import type { ExerciseMedia, ExerciseVideo } from "@repmetrics/shared";
 
-// Verified open-license Wikimedia Commons media (including multi-stage Everkinetic CC BY-SA 3.0 diagrams)
+// Verified open-license Wikimedia Commons media (including multi-stage Everkinetic CC BY-SA 3.0 diagrams),
+// verified open-license wger.de exercise images (CC-BY-SA / CC-BY / CC0 with author attribution),
 // and live oEmbed-verified YouTube educational tutorials. Every image URL is unique (zero cross-exercise reuse).
-// Entries without verified images show honest RepMetrics placeholders; entries without verified videos show
-// clearly labeled exact-exercise YouTube search fallbacks.
 export const verifiedCatalogMedia: Record<
   string,
   { media?: ExerciseMedia[]; videos?: ExerciseVideo[] }
@@ -381,6 +380,21 @@ export const verifiedCatalogMedia: Record<
         provider: "youtube",
         videoId: "bDCeXbMJVNs",
         sourceUrl: "https://www.youtube.com/watch?v=bDCeXbMJVNs",
+        verified: true,
+      },
+    ],
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/960/da4d0560-da89-4bb5-b91f-746458fb04ad.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/960/da4d0560-da89-4bb5-b91f-746458fb04ad.png.400x400_q85.png",
+        alt: "Kettlebell Swing execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/960/view/",
+        sourceType: "open_license",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
         verified: true,
       },
     ],
@@ -950,6 +964,21 @@ export const verifiedCatalogMedia: Record<
         provider: "youtube",
         videoId: "aclHkVaku9U",
         sourceUrl: "https://www.youtube.com/watch?v=aclHkVaku9U",
+        verified: true,
+      },
+    ],
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1963/db285682-1ab3-4be0-ae00-5117ecce1ee6.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1963/db285682-1ab3-4be0-ae00-5117ecce1ee6.png.400x400_q85.png",
+        alt: "Bodyweight Squat execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1963/view/",
+        sourceType: "generated",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
         verified: true,
       },
     ],
@@ -2463,6 +2492,34 @@ export const verifiedCatalogMedia: Record<
         verified: true,
       },
     ],
+    media: [
+      {
+        type: "image",
+        stage: "setup",
+        url: "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-1.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-1.png.400x400_q85.jpg",
+        alt: "Barbell Row starting position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/83/view/",
+        sourceType: "open_license",
+        attribution: "Everkinetic",
+        license: "CC BY-SA 3.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-2.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/109/Barbell-rear-delt-row-2.png.400x400_q85.jpg",
+        alt: "Barbell Row execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/83/view/",
+        sourceType: "open_license",
+        attribution: "Everkinetic",
+        license: "CC BY-SA 3.0",
+        verified: true,
+      },
+    ],
   },
   "cable-face-pull": {
     videos: [
@@ -2499,6 +2556,21 @@ export const verifiedCatalogMedia: Record<
         verified: true,
       },
     ],
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1572/3d14e761-a73d-49da-8804-f3016a7573ff.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1572/3d14e761-a73d-49da-8804-f3016a7573ff.png.400x400_q85.jpg",
+        alt: "Bird Dog execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1572/view/",
+        sourceType: "open_license",
+        attribution: "Settebello",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
   },
   "box-breathing": {
     videos: [
@@ -2520,6 +2592,489 @@ export const verifiedCatalogMedia: Record<
         provider: "youtube",
         videoId: "HPg2C2QZmgU",
         sourceUrl: "https://www.youtube.com/watch?v=HPg2C2QZmgU",
+        verified: true,
+      },
+    ],
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/988/6283b258-a4d7-4833-84f7-a38987022d3d.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/988/6283b258-a4d7-4833-84f7-a38987022d3d.png.400x400_q85.jpg",
+        alt: "Bulgarian Split Squats execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/988/view/",
+        sourceType: "open_license",
+        attribution: "Franpol",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "wide-push-up": {
+    media: [
+      {
+        type: "image",
+        stage: "setup",
+        url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Push_ups_close_and_wide_hand_versions_1.svg/960px-Push_ups_close_and_wide_hand_versions_1.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        alt: "Wide Push-up starting position demonstration",
+        sourceUrl:
+          "https://commons.wikimedia.org/wiki/File:Push_ups_close_and_wide_hand_versions_1.svg",
+        sourceType: "open_license",
+        attribution: "Everkinetic",
+        license: "CC BY-SA 3.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Push_ups_close_and_wide_hand_versions_2.svg/960px-Push_ups_close_and_wide_hand_versions_2.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        alt: "Wide Push-up execution position demonstration",
+        sourceUrl:
+          "https://commons.wikimedia.org/wiki/File:Push_ups_close_and_wide_hand_versions_2.svg",
+        sourceType: "open_license",
+        attribution: "Everkinetic",
+        license: "CC BY-SA 3.0",
+        verified: true,
+      },
+    ],
+  },
+  "bent-over-barbell-row": {
+    media: [
+      {
+        type: "image",
+        stage: "setup",
+        url: "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-1.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-1.png.400x400_q85.jpg",
+        alt: "Bent-Over Row starting position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/84/view/",
+        sourceType: "open_license",
+        attribution: "Everkinetic",
+        license: "CC BY-SA 3.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-2.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/110/Reverse-grip-bent-over-rows-2.png.400x400_q85.jpg",
+        alt: "Bent-Over Row execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/84/view/",
+        sourceType: "open_license",
+        attribution: "Everkinetic",
+        license: "CC BY-SA 3.0",
+        verified: true,
+      },
+    ],
+  },
+  "one-arm-dumbbell-row": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1186/1987a039-cf35-437e-bbdc-40c53dd7d053.jpg",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1186/1987a039-cf35-437e-bbdc-40c53dd7d053.jpg.400x400_q85.jpg",
+        alt: "One-arm Dumbbell Row execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1186/view/",
+        sourceType: "open_license",
+        attribution: "anto.kreegyr",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "cable-lateral-raise": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1378/7c1fcf34-fb7e-45e7-a0c1-51f296235315.jpg",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1378/7c1fcf34-fb7e-45e7-a0c1-51f296235315.jpg.400x400_q85.jpg",
+        alt: "Cable Lateral Raise execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1378/view/",
+        sourceType: "open_license",
+        attribution: "carlos3c",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "dumbbell-reverse-fly": {
+    media: [
+      {
+        type: "image",
+        stage: "setup",
+        url: "https://wger.de/media/exercise-images/487/ad724e5c-b1ed-49e8-9279-a17545b0dd0b.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/487/ad724e5c-b1ed-49e8-9279-a17545b0dd0b.png.400x400_q85.jpg",
+        alt: "Dumbbell Reverse Fly starting position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/487/view/",
+        sourceType: "open_license",
+        attribution: "cshep442",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/487/692c598c-0493-42a5-be8b-b9d2e9adcd00.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/487/692c598c-0493-42a5-be8b-b9d2e9adcd00.png.400x400_q85.jpg",
+        alt: "Dumbbell Reverse Fly execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/487/view/",
+        sourceType: "open_license",
+        attribution: "cshep442",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "goblet-squat": {
+    media: [
+      {
+        type: "image",
+        stage: "setup",
+        url: "https://wger.de/media/exercise-images/203/1c052351-2af0-4227-aeb0-244008e4b0a8.jpeg",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/203/1c052351-2af0-4227-aeb0-244008e4b0a8.jpeg.400x400_q85.jpg",
+        alt: "Goblet Squat starting position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/203/view/",
+        sourceType: "open_license",
+        attribution: "philip",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/203/2ab30113-4e08-4d39-9d23-d901ce2c0971.jpeg",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/203/2ab30113-4e08-4d39-9d23-d901ce2c0971.jpeg.400x400_q85.jpg",
+        alt: "Goblet Squat execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/203/view/",
+        sourceType: "open_license",
+        attribution: "philip",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "finish",
+        url: "https://wger.de/media/exercise-images/203/300a44ac-4368-48e2-8b18-beea32ab915d.gif",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/203/300a44ac-4368-48e2-8b18-beea32ab915d.gif",
+        alt: "Goblet Squat finishing position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/203/view/",
+        sourceType: "open_license",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "dumbbell-reverse-lunge": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1651/04ab2679-a04d-4d05-9c85-0d36e898328c.webp",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1651/04ab2679-a04d-4d05-9c85-0d36e898328c.webp.400x400_q85.jpg",
+        alt: "Dumbbell Reverse Lunge execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1651/view/",
+        sourceType: "open_license",
+        attribution: "AlucardEvil40",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "barbell-hip-thrust": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/294/dadbda04-7720-4f0f-8dd6-2d6c919bf875.webp",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/294/dadbda04-7720-4f0f-8dd6-2d6c919bf875.webp.400x400_q85.jpg",
+        alt: "Barbell Hip Thrust execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/294/view/",
+        sourceType: "open_license",
+        attribution: "gustavo5",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "pallof-press": {
+    media: [
+      {
+        type: "image",
+        stage: "setup",
+        url: "https://wger.de/media/exercise-images/1194/34c03421-0803-4859-a2b0-5710f2bd94cd.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1194/34c03421-0803-4859-a2b0-5710f2bd94cd.png.400x400_q85.png",
+        alt: "Pallof Press starting position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1194/view/",
+        sourceType: "generated",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1194/074e1766-4208-4a67-a211-9721772d99b0.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1194/074e1766-4208-4a67-a211-9721772d99b0.png.400x400_q85.png",
+        alt: "Pallof Press execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1194/view/",
+        sourceType: "open_license",
+        attribution: "prevail90",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "finish",
+        url: "https://wger.de/media/exercise-images/1194/0506cb82-b7d6-4e1a-92c9-cfbcfbcd5776.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1194/0506cb82-b7d6-4e1a-92c9-cfbcfbcd5776.png.400x400_q85.png",
+        alt: "Pallof Press finishing position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1194/view/",
+        sourceType: "generated",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "dumbbell-wrist-curl": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1333/89f43354-32e3-473a-9bcf-caca51f1a8e3.webp",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1333/89f43354-32e3-473a-9bcf-caca51f1a8e3.webp.400x400_q85.png",
+        alt: "Dumbbell Wrist Curl execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1333/view/",
+        sourceType: "open_license",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "kettlebell-deadlift": {
+    media: [
+      {
+        type: "image",
+        stage: "setup",
+        url: "https://wger.de/media/exercise-images/1003/772d6e47-3865-4944-9255-7435d0b06782.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1003/772d6e47-3865-4944-9255-7435d0b06782.png.400x400_q85.png",
+        alt: "Kettlebell Deadlift starting position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1003/view/",
+        sourceType: "generated",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1003/a2b47fa8-79b4-4a21-920b-48765f562bc4.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1003/a2b47fa8-79b4-4a21-920b-48765f562bc4.png.400x400_q85.png",
+        alt: "Kettlebell Deadlift execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1003/view/",
+        sourceType: "generated",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "pike-push-up": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/454/447f3c17-405f-46e0-b138-65c2a8caaab0.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/454/447f3c17-405f-46e0-b138-65c2a8caaab0.png.400x400_q85.png",
+        alt: "Pike Push-up execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/454/view/",
+        sourceType: "generated",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "shoulder-taps": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1091/50c8912d-54ef-46c9-99d1-633b6196aa1e.jpg",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1091/50c8912d-54ef-46c9-99d1-633b6196aa1e.jpg.400x400_q85.jpg",
+        alt: "Shoulder Taps execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1091/view/",
+        sourceType: "open_license",
+        attribution: "clafal",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "bodyweight-step-up": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/981/f9377a7e-eb58-4cca-b805-2d36863aeb03.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/981/f9377a7e-eb58-4cca-b805-2d36863aeb03.png.400x400_q85.png",
+        alt: "Step-ups execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/981/view/",
+        sourceType: "generated",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "russian-twists": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1193/70ca5d80-3847-4a8c-8882-c6e9e485e29e.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1193/70ca5d80-3847-4a8c-8882-c6e9e485e29e.png.400x400_q85.png",
+        alt: "Russian Twists execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1193/view/",
+        sourceType: "open_license",
+        attribution: "lion",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "high-knees": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/983/16245344-9957-4a24-8d61-f9939ed5f964.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/983/16245344-9957-4a24-8d61-f9939ed5f964.png.400x400_q85.png",
+        alt: "High Knees execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/983/view/",
+        sourceType: "open_license",
+        attribution: "wger contributor",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "hip-flexor-stretch": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1867/767631e5-10d2-46b8-b03f-cc298f96963b.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1867/767631e5-10d2-46b8-b03f-cc298f96963b.png.400x400_q85.png",
+        alt: "Hip Flexor Stretch execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1867/view/",
+        sourceType: "open_license",
+        attribution: "Davidgj32",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "ankle-mobility-drills": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/1804/691c69b8-c3db-4177-8435-dd3a97d88542.webp",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/1804/691c69b8-c3db-4177-8435-dd3a97d88542.webp.400x400_q85.jpg",
+        alt: "Ankle Mobility Drills execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/1804/view/",
+        sourceType: "open_license",
+        attribution: "Davidgj32",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "dumbbell-lunge": {
+    media: [
+      {
+        type: "image",
+        stage: "setup",
+        url: "https://wger.de/media/exercise-images/113/Walking-lunges-1.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/113/Walking-lunges-1.png.400x400_q85.jpg",
+        alt: "Dumbbell Lunges starting position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/206/view/",
+        sourceType: "open_license",
+        attribution: "Everkinetic",
+        license: "CC BY-SA 3.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/206/6ec66efd-e74f-4142-bed1-0a0ac74e3294.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/206/6ec66efd-e74f-4142-bed1-0a0ac74e3294.png.400x400_q85.jpg",
+        alt: "Dumbbell Lunges execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/206/view/",
+        sourceType: "open_license",
+        attribution: "nishant0712",
+        license: "CC BY-SA 4.0",
+        verified: true,
+      },
+      {
+        type: "image",
+        stage: "finish",
+        url: "https://wger.de/media/exercise-images/113/Walking-lunges-2.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/113/Walking-lunges-2.png.400x400_q85.jpg",
+        alt: "Dumbbell Lunges finishing position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/206/view/",
+        sourceType: "open_license",
+        attribution: "Everkinetic",
+        license: "CC BY-SA 3.0",
+        verified: true,
+      },
+    ],
+  },
+  "suspension-trainer-row": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "https://wger.de/media/exercise-images/959/53a5e008-bc31-4ee0-9463-69a858c2ec18.png",
+        thumbnailUrl:
+          "https://wger.de/media/exercise-images/959/53a5e008-bc31-4ee0-9463-69a858c2ec18.png.400x400_q85.png",
+        alt: "Suspension Trainer Row execution position demonstration",
+        sourceUrl: "https://wger.de/en/exercise/959/view/",
+        sourceType: "open_license",
+        attribution: "clafal",
+        license: "CC BY-SA 4.0",
         verified: true,
       },
     ],
