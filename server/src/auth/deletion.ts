@@ -9,6 +9,7 @@ const ownedCollections = [
   "goals",
   "templates",
   "workouts",
+  "userFavorites",
   "exercises",
 ];
 

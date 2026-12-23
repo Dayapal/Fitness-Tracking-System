@@ -411,3 +411,45 @@ The first smoke run detected the occupied development ports. The next run receiv
 ## 2026-12-09 · Pre-push verification
 
 `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, and `git diff --cached --check` passed. This verification reused the Phase 14 build and regression results above for the application code. The local environment file, demo credentials, and database files are Git-ignored.
+
+## 2026-12-23 · Phase 15 (Explore & Learn foundation, favorites, media components)
+
+| Check | Commands and results |
+| --- | --- |
+| Format | `npm run format` then `npm run format:check` — passed (`All matched files use Prettier code style!`). |
+| Type check | `npm run typecheck` — passed (`tsc -p tsconfig.check.json`). Initial run caught 3 type errors (Button variant `"primary"`, nullable Mongoose `durationSeconds`, and `createTestDatabaseUri("api")`); all fixed and re-verified. |
+| Lint | `npm run lint` — passed (`eslint .`). |
+| Unit, component, and API tests | `npm test -- --pool=threads --maxWorkers=1 --hookTimeout=45000 --testTimeout=45000` — **12 test files passed, 5 skipped (32 tests passed, 38 skipped)**. New `shared/test/learning.test.ts` (3/3) and `client/test/learning-components.test.tsx` (3/3) passed; existing `exerciseCatalog` uniqueness test passed. Skipped 5 MongoDB-backed suites (including new `server/test/favorites.test.ts`) because `REPMETRICS_TEST_MONGODB_URI` was not set in this shell. |
+| Production build | `npm run build` — passed (`vite build` built in 15.05s; `explore` chunk 5.72 kB / 2.10 kB gzip, `saved` chunk 4.22 kB / 1.67 kB gzip, `index` chunk 404.53 kB / 130.04 kB gzip). |
+
+### Prerequisites / skipped checks
+- `server/test/favorites.test.ts` and the existing database-backed integration/Playwright suites require an isolated loopback MongoDB replica set with `REPMETRICS_TEST_MONGODB_URI` configured.
+- Production Atlas `repmetrics` and the live Railway deployment were **not** modified or redeployed during Phase 15.
+
+## 2026-12-23 · Phase 16 (Enriched Bodyweight & Gym Libraries)
+
+| Check | Commands and results |
+| --- | --- |
+| Format | `npm run format` — passed (`prettier --write .`). |
+| Type check | `npm run typecheck` — passed (`tsc -p tsconfig.check.json`). |
+| Lint | `npm run lint` — passed (`eslint .`). |
+| Unit, component, and catalog tests | `npm test -- --pool=threads --maxWorkers=1 --hookTimeout=45000 --testTimeout=45000` — **12 test files passed, 5 skipped (32 tests passed, 38 skipped)** in 53.67s. `server/test/exercises.test.ts` validated all **126** unique catalog entries (**53** bodyweight, **73** gym) across all 11 muscles, 17 equipment types, 3 categories, 3 difficulties, 4 measurement types, and full enriched fields. |
+| Production build | `npm run build` — passed (`vite build` built in 4.75s; `library` chunk 8.18 kB / 3.13 kB gzip, `index` chunk 404.53 kB / 130.04 kB gzip). |
+
+### Prerequisites / skipped checks
+- 5 MongoDB-backed test suites remain skipped without `REPMETRICS_TEST_MONGODB_URI`.
+- Live MongoDB Atlas `repmetrics` and Railway deployment remain untouched until approved.
+
+## 2026-12-23 · Phase 17 (Complete Yoga & Pranayama Library)
+
+| Check | Commands and results |
+| --- | --- |
+| Format | `npm run format` — passed (`prettier --write .`). |
+| Type check | `npm run typecheck` — passed (`tsc -p tsconfig.check.json`). |
+| Lint | `npm run lint` — passed (`eslint .`). |
+| Unit, component, catalog, and yoga tests | `npm test -- --pool=threads --maxWorkers=1 --hookTimeout=45000 --testTimeout=45000` — **13 test files passed, 5 skipped (34 tests passed, 38 skipped)** in 32.44s. `server/test/yoga.test.ts` (2/2) validated all **37** yoga/pranayama entries (including inversion & Kapalabhati safety notices) and all **10** routines against real catalog keys. Total catalog verified: **163** (**53** bodyweight, **73** gym, **37** yoga). |
+| Production build | `npm run build` — passed (`vite build` built in 2.75s; `routine-detail` 4.83 kB / 1.61 kB gzip, `library` yoga hub 9.66 kB / 3.19 kB gzip, `index` 405.36 kB / 130.25 kB gzip). |
+
+### Prerequisites / skipped checks
+- 5 MongoDB-backed test suites remain skipped without `REPMETRICS_TEST_MONGODB_URI`.
+- Live MongoDB Atlas `repmetrics` and Railway deployment remain untouched until approved.

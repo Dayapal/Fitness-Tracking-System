@@ -217,6 +217,62 @@ Updated auth and API wiring, server startup, workspace navigation, lazy routes, 
 | Browser verification | Updated `client/src/planning/templates.tsx`, `playwright.config.ts`, and the auth, account settings, and planning browser specs. |
 | Project memory | Updated `ARCHITECTURE.md`, `CHANGELOG.md`, `DATABASE_SCHEMA.md`, `DESIGN_SYSTEM.md`, `IMPLEMENTATION_PLAN.md`, `KNOWN_ISSUES.md`, `PROJECT_CONTEXT.md`, `PROGRESS.md`, `TEST_REPORT.md`, and `docs/DEPLOYMENT.md`. |
 
+## Phase 15 · Explore & Learn Foundation, Favorites & Media Components
+
+**Status** Completed locally on 2026-12-23 (unit/component checks, lint, format, typecheck, and production build passed; MongoDB-backed API/E2E checks skipped without `REPMETRICS_TEST_MONGODB_URI`).
+
+- Added additive, backward-compatible learning, yoga, media, and video fields to `@repmetrics/shared` and the `exercises` Mongoose model (plus `library`, `trainingType`, `movementPattern`, `sanskritName` search, and `sort` on `GET /exercises`).
+- Added internal `role` (`user` | `admin`, default `user`) on the `users` model as the foundation for future RBAC content management.
+- Added the owner-scoped `userFavorites` collection and `/api/v1/favorites` endpoints (`GET /favorites`, `GET /favorites/ids`, `POST /favorites`, `DELETE /favorites/:exerciseId`), wired into account deletion cleanup.
+- Updated Helmet CSP to allowlist `https://upload.wikimedia.org` for verified Creative Commons images and `https://www.youtube-nocookie.com` for privacy-enhanced click-to-load video embeds (zero wildcards).
+- Built reusable `ExerciseMediaGallery`, `ExerciseVideoPlayer`, `FavoriteButton`, and `AddToWorkoutButton` components under `client/src/learning/`.
+- Added **Explore & Learn** (`/app/explore`) and **Saved Exercises** (`/app/explore/saved`) routes and sidebar navigation. Upgraded the Exercise Library (library tabs, sort, training type filter, favorite & add-to-workout card actions) and Exercise Detail pages (media gallery, video facade, conditional rich form sections).
+
+### Phase 15 files
+
+| Area | Created or updated files |
+| --- | --- |
+| Shared | `shared/src/exercises.ts`, `shared/src/learning.ts`, `shared/src/index.ts`, `shared/test/learning.test.ts` |
+| Server | `server/src/http-policy.ts`, `server/src/auth/models.ts`, `server/src/auth/deletion.ts`, `server/src/exercises/model.ts`, `server/src/exercises/service.ts`, `server/src/learning/favorites.ts`, `server/src/app.ts`, `server/src/index.ts`, `server/test/favorites.test.ts` |
+| Client | `client/src/learning/api.ts`, `client/src/learning/media.tsx`, `client/src/learning/video.tsx`, `client/src/learning/actions.tsx`, `client/src/learning/explore.tsx`, `client/src/learning/saved.tsx`, `client/src/exercises/labels.ts`, `client/src/exercises/library.tsx`, `client/src/exercises/detail.tsx`, `client/src/workspace/shell.tsx`, `client/src/routes.tsx`, `client/test/learning-components.test.tsx` |
+
+## Phase 16 · Enriched Bodyweight & Gym Libraries
+
+**Status** Completed locally on 2026-12-23 (format, typecheck, lint, unit/component/catalog tests, and production build passed; MongoDB-backed API/E2E checks skipped without `REPMETRICS_TEST_MONGODB_URI`).
+
+- Expanded `equipmentOptions` in `@repmetrics/shared` and labels with `smith_machine`, `medicine_ball`, `suspension_trainer`, and `exercise_ball` (17 equipment types total).
+- Enriched all **59** original catalog exercises (`server/src/exercises/catalog-enrichment.ts`) with `slug`, `library`, `trainingType`, `movementPattern`, `description`, `breathing`, `benefits`, `commonMistakes`, `safetyNotes`, `modifications`, and `progressions` while keeping every original `catalogKey` and core classification intact.
+- Added **67** new exercises across `server/src/exercises/catalog-bodyweight.ts` and `server/src/exercises/catalog-gym.ts`, bringing the catalog to **126 unique exercises** (**53** Bodyweight / No-Equipment, **73** Gym Equipment).
+- Added transactional, non-destructive `--enrich-reference` mode to `server/src/exercises/seed.ts` and `seed-cli.ts` to add learning fields to existing catalog rows and insert new exercises without touching user/custom data or core IDs.
+- Enhanced the Exercise Library UI with dynamic category headings (`No equipment`, `Gym equipment`, `Yoga & flexibility`) and a `Movement pattern` filter.
+- Synced `docs/openapi.yaml` with the Phase 15 `/favorites` routes, new `/exercises` query parameters (`library`, `trainingType`, `movementPattern`, `sort`), and the 4 new `ExerciseEquipment` values.
+
+### Phase 16 files
+
+| Area | Created or updated files |
+| --- | --- |
+| Shared & OpenAPI | `shared/src/exercises.ts`, `docs/openapi.yaml` |
+| Server | `server/src/exercises/catalog-enrichment.ts`, `server/src/exercises/catalog-bodyweight.ts`, `server/src/exercises/catalog-gym.ts`, `server/src/exercises/catalog.ts`, `server/src/exercises/seed.ts`, `server/src/exercises/seed-cli.ts`, `server/test/exercises.test.ts` |
+| Client | `client/src/exercises/labels.ts`, `client/src/exercises/library.tsx` |
+
+## Phase 17 · Complete Yoga & Pranayama Library
+
+**Status** Completed locally on 2026-12-23 (format, typecheck, lint, unit/component/catalog/yoga tests, and production build passed; MongoDB-backed API/E2E checks skipped without `REPMETRICS_TEST_MONGODB_URI`).
+
+- Added shared yoga routine contracts (`shared/src/yoga.ts`) exported from `@repmetrics/shared`.
+- Authored **37** unique Yoga & Pranayama catalog entries (`server/src/exercises/catalog-yoga.ts`), bringing the total catalog to **163 unique entries** (**53** Bodyweight, **73** Gym, **37** Yoga/Pranayama) — all typed as `timed` (excluded from strength volume) with Sanskrit & English names, alignment cues, hold defaults, flexibility demand, counterposes, modifications, and clear safety warnings on advanced inversions (`Sarvangasana`, `Sirsasana`, `Pincha Mayurasana`) and `Kapalabhati`.
+- Built **10** ready-to-follow Yoga Routines (`server/src/yoga/routines-catalog.ts`), `yogaRoutines` MongoDB collection, seed import wired into `seed-cli.ts`, and authenticated endpoints (`GET /yoga/poses`, `GET /yoga/routines`, `GET /yoga/routines/:routineKey`) in `server/src/yoga/service.ts` with graceful catalog fallback before seeding.
+- Built the dedicated **Yoga & Mindfulness Hub** (`/app/yoga`) with *All poses*, *Pranayama & breath*, *Inversions*, and *10 Routines* tabs, Sanskrit + English search, and **Yoga Routine Detail** pages (`/app/yoga/routines/:routineKey`). Linked Explore & Learn's Yoga card straight to `/app/yoga`.
+- Added `server/test/yoga.test.ts` validating all 37 poses/pranayama guides, inversion/breath precautions, and all 10 routine step `poseKey` references. Synced `docs/openapi.yaml`, `API_CONTRACT.md`, and `DATABASE_SCHEMA.md`.
+
+### Phase 17 files
+
+| Area | Created or updated files |
+| --- | --- |
+| Shared & OpenAPI | `shared/src/yoga.ts`, `shared/src/index.ts`, `docs/openapi.yaml`, `API_CONTRACT.md`, `DATABASE_SCHEMA.md` |
+| Server | `server/src/exercises/catalog-yoga.ts`, `server/src/exercises/catalog.ts`, `server/src/exercises/seed-cli.ts`, `server/src/yoga/routines-catalog.ts`, `server/src/yoga/service.ts`, `server/src/app.ts`, `server/src/index.ts`, `server/test/yoga.test.ts` |
+| Client | `client/src/yoga/api.ts`, `client/src/yoga/library.tsx`, `client/src/yoga/routine-detail.tsx`, `client/src/learning/explore.tsx`, `client/src/routes.tsx` |
+
 ## Remaining environment checks
 
 - Local implementation and the portfolio audit close the planned roadmap.

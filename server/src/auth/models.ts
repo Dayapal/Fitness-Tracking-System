@@ -16,6 +16,7 @@ const userSchema = new Schema(
     displayName: { type: String, required: true, trim: true, maxlength: 80 },
     passwordHash: { type: String, required: true, select: false },
     preferences: { type: preferences, required: true, default: () => ({}) },
+    role: { type: String, enum: ["user", "admin"], default: "user", required: true },
     state: { type: String, enum: ["active", "deleting"], default: "active", required: true },
     deletingAt: Date,
     writeRevision: { type: Number, min: 0, default: 0 },

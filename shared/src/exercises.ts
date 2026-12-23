@@ -28,11 +28,46 @@ export const equipmentOptions = [
   "parallel_bars",
   "box",
   "ez_bar",
+  "smith_machine",
+  "medicine_ball",
+  "suspension_trainer",
+  "exercise_ball",
 ] as const;
 export const exerciseCategories = ["compound", "isolation", "stability"] as const;
 export const exerciseDifficulties = ["beginner", "intermediate", "advanced"] as const;
 export const exerciseMeasurements = ["weighted", "bodyweight", "assisted", "timed"] as const;
 export const exerciseScopes = ["all", "catalog", "custom"] as const;
+export const exerciseLibraries = ["bodyweight", "gym", "yoga"] as const;
+export const trainingTypes = [
+  "strength",
+  "hypertrophy",
+  "endurance",
+  "mobility",
+  "flexibility",
+  "cardio",
+  "mindfulness",
+  "breathing",
+] as const;
+export const movementPatterns = [
+  "push",
+  "pull",
+  "hinge",
+  "squat",
+  "lunge",
+  "carry",
+  "core",
+  "rotation",
+  "locomotion",
+  "balance",
+  "backbend",
+  "forward_bend",
+  "inversion",
+  "breathwork",
+  "stretch",
+] as const;
+export const flexibilityLevels = ["low", "moderate", "high"] as const;
+export const mediaStages = ["setup", "execution", "finish", "alignment", "mistake"] as const;
+export const exerciseSorts = ["name", "difficulty", "muscle", "newest"] as const;
 
 const muscleSchema = z.enum(muscles);
 const equipmentSchema = z.enum(equipmentOptions);
@@ -42,6 +77,58 @@ const singleLine = (value: string) =>
     const code = character.charCodeAt(0);
     return code >= 32 && code !== 127;
   });
+const safeMediaUrl = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine((value) => {
+    if (value.startsWith("/") && !value.startsWith("//")) return !value.includes("\\");
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Use an HTTPS URL or a same-origin path.");
+const safeHttpsUrl = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine((value) => {
+    try {
+      return new URL(value).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Use a valid HTTPS URL.");
+
+export const exerciseMistakeSchema = z.strictObject({
+  title: z.string().trim().min(2).max(120),
+  correction: z.string().trim().min(2).max(320),
+});
+
+export const exerciseMediaSchema = z.strictObject({
+  type: z.literal("image"),
+  stage: z.enum(mediaStages),
+  url: safeMediaUrl,
+  alt: z.string().trim().min(4).max(200),
+  sourceUrl: safeHttpsUrl,
+  attribution: z.string().trim().min(2).max(160),
+  license: z.string().trim().min(2).max(100),
+  verified: z.boolean(),
+});
+
+export const exerciseVideoSchema = z.strictObject({
+  title: z.string().trim().min(2).max(140),
+  channelName: z.string().trim().min(2).max(100),
+  provider: z.literal("youtube"),
+  videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/, "Use a valid 11-character YouTube video ID."),
+  sourceUrl: safeHttpsUrl,
+  durationSeconds: z.int().min(5).max(7200).optional(),
+  verified: z.boolean(),
+});
 
 export const exerciseFieldsSchema = z.strictObject({
   name: z
@@ -68,6 +155,31 @@ export const exerciseFieldsSchema = z.strictObject({
   difficulty: z.enum(exerciseDifficulties),
   instructions: z.array(z.string().trim().min(1).max(280)).min(1).max(8),
   measurementType: z.enum(exerciseMeasurements),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    .optional(),
+  library: z.enum(exerciseLibraries).optional(),
+  trainingType: z.enum(trainingTypes).optional(),
+  movementPattern: z.enum(movementPatterns).optional(),
+  sanskritName: z.string().trim().min(2).max(100).optional(),
+  description: z.string().trim().min(4).max(600).optional(),
+  benefits: z.array(z.string().trim().min(2).max(240)).max(8).optional(),
+  breathing: z.string().trim().min(2).max(320).optional(),
+  alignment: z.array(z.string().trim().min(2).max(240)).max(8).optional(),
+  commonMistakes: z.array(exerciseMistakeSchema).max(8).optional(),
+  safetyNotes: z.array(z.string().trim().min(2).max(280)).max(8).optional(),
+  modifications: z.array(z.string().trim().min(2).max(240)).max(6).optional(),
+  progressions: z.array(z.string().trim().min(2).max(240)).max(6).optional(),
+  counterposes: z.array(z.string().trim().min(2).max(120)).max(6).optional(),
+  flexibilityLevel: z.enum(flexibilityLevels).optional(),
+  holdSecondsDefault: z.int().min(5).max(3600).optional(),
+  media: z.array(exerciseMediaSchema).max(8).optional(),
+  videos: z.array(exerciseVideoSchema).max(4).optional(),
+  isPublished: z.boolean().optional(),
 });
 
 function validateMuscles(
@@ -105,6 +217,10 @@ export const exerciseFiltersSchema = z.strictObject({
   difficulty: z.enum(exerciseDifficulties).optional(),
   measurementType: z.enum(exerciseMeasurements).optional(),
   scope: z.enum(exerciseScopes).optional(),
+  library: z.enum(exerciseLibraries).optional(),
+  trainingType: z.enum(trainingTypes).optional(),
+  movementPattern: z.enum(movementPatterns).optional(),
+  sort: z.enum(exerciseSorts).optional(),
 });
 
 export const exerciseQuerySchema = exerciseFiltersSchema.extend({
@@ -127,9 +243,24 @@ export const exerciseListResponseSchema = z.strictObject({
   }),
 });
 
+export function inferExerciseLibrary(exercise: {
+  library?: (typeof exerciseLibraries)[number] | undefined;
+  equipment: readonly string[];
+}): (typeof exerciseLibraries)[number] {
+  if (exercise.library) return exercise.library;
+  return exercise.equipment.length === 1 && exercise.equipment[0] === "none" ? "bodyweight" : "gym";
+}
+
 export type ExerciseInput = z.infer<typeof exerciseInputSchema>;
 export type ExercisePatch = z.infer<typeof exercisePatchSchema>;
 export type ExerciseDto = z.infer<typeof exerciseDtoSchema>;
+export type ExerciseMedia = z.infer<typeof exerciseMediaSchema>;
+export type ExerciseVideo = z.infer<typeof exerciseVideoSchema>;
+export type ExerciseMistake = z.infer<typeof exerciseMistakeSchema>;
+export type ExerciseLibraryType = (typeof exerciseLibraries)[number];
+export type ExerciseTrainingType = (typeof trainingTypes)[number];
+export type ExerciseMovementPattern = (typeof movementPatterns)[number];
+export type ExerciseSort = (typeof exerciseSorts)[number];
 export type ExerciseFilters = z.infer<typeof exerciseFiltersSchema>;
 export type ExerciseQuery = z.infer<typeof exerciseQuerySchema>;
 export type ExerciseListResponse = z.infer<typeof exerciseListResponseSchema>;

@@ -1,12 +1,16 @@
 import { openDatabase } from "../database.ts";
 import { readEnvironment } from "../env.ts";
+import { importYogaRoutines } from "../yoga/service.ts";
 import { importExerciseCatalog } from "./seed.ts";
 
 async function seed() {
   const args = process.argv.slice(2);
   const referenceImport = args.length === 1 && args[0] === "--reference-catalog";
-  if ((args.length || process.env.NODE_ENV === "production") && !referenceImport) {
-    console.error("Use --reference-catalog to explicitly import shared exercises in production.");
+  const enrichImport = args.length === 1 && args[0] === "--enrich-reference";
+  if ((args.length || process.env.NODE_ENV === "production") && !referenceImport && !enrichImport) {
+    console.error(
+      "Use --reference-catalog or --enrich-reference to import shared exercises in production.",
+    );
     process.exitCode = 1;
     return;
   }
@@ -21,11 +25,12 @@ async function seed() {
   const database = await openDatabase(MONGODB_URI);
   if (!database) throw new Error("Target database unavailable.");
   try {
-    const { total, inserted } = await importExerciseCatalog(
-      database,
-      referenceImport ? "reference" : "development",
+    const mode = enrichImport ? "enrich" : referenceImport ? "reference" : "development";
+    const result = await importExerciseCatalog(database, mode);
+    const routines = await importYogaRoutines(database);
+    console.info(
+      `Exercise catalog ready. ${result.total} entries available, ${result.inserted} inserted${result.modified !== undefined ? `, ${result.modified} enriched` : ""}. Yoga routines ready: ${routines.total} (${routines.inserted} inserted).`,
     );
-    console.info(`Exercise catalog ready. ${total} entries available, ${inserted} inserted.`);
   } finally {
     await database.close();
   }

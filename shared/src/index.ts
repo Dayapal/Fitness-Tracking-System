@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export * from "./auth.ts";
 export * from "./exercises.ts";
+export * from "./learning.ts";
+export * from "./yoga.ts";
 
 export const healthResponseSchema = z.strictObject({
   data: z.strictObject({ status: z.literal("ok") }),

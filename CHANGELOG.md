@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-23 · Phase 17
+
+- Added **37** Yoga poses and Pranayama breathing guides (Standing, Sitting, Backbend, Balancing, Relaxation/Recovery, Inversions, and 7 Pranayama practices) bringing the catalog to **163 unique entries**, all tracked as `timed` with Sanskrit names, alignment cues, counterposes, and explicit safety notices on advanced inversions and `Kapalabhati`.
+- Added **10** ready-to-follow Yoga Routines with `yogaRoutines` collection, seed integration, and `/api/v1/yoga/*` endpoints.
+- Added the dedicated **Yoga & Mindfulness Hub** (`/app/yoga`) and **Routine Detail** (`/app/yoga/routines/:routineKey`) pages, and synced `docs/openapi.yaml`, `API_CONTRACT.md`, and `DATABASE_SCHEMA.md`.
+
+## 2026-12-23 · Phase 16
+
+- Expanded the exercise catalog from 59 to **126 unique, richly documented exercises** (**53** Bodyweight / No-Equipment, **73** Gym Equipment), enriching all 59 original entries with descriptions, breathing cues, benefits, common mistakes, safety notes, modifications, and progressions.
+- Added `smith_machine`, `medicine_ball`, `suspension_trainer`, and `exercise_ball` to `equipmentOptions` and UI labels.
+- Added transactional, non-destructive `--enrich-reference` mode to the catalog seed CLI while keeping `--reference-catalog` strictly insert-only.
+- Added dynamic library headings and a `Movement pattern` filter to the Exercise Library.
+- Synced `docs/openapi.yaml` with `/favorites`, `/favorites/ids`, `/favorites/{exerciseId}`, the new `/exercises` query params, and updated equipment enum values.
+
+## 2026-12-23 · Phase 15
+
+- Added **Explore & Learn** (`/app/explore`) and **Saved Exercises** (`/app/explore/saved`) with library tabs (`No equipment`, `Gym equipment`, `Yoga & flexibility`), sorting, training-type filters, and quick **Add to workout** actions.
+- Extended the exercise schema with optional, backward-compatible learning, media attribution, video, and yoga fields, plus Sanskrit name search on `GET /exercises`.
+- Added the owner-scoped `userFavorites` collection and `/api/v1/favorites` endpoints (with account-deletion cleanup).
+- Built reusable `ExerciseMediaGallery` (lazy loading, stage switcher, attribution, graceful fallback) and click-to-load `ExerciseVideoPlayer` (`youtube-nocookie.com` facade), and updated Helmet CSP with explicit non-wildcard allowlists.
+- Added internal `role` (`user` | `admin`, default `user`) to `users` for upcoming RBAC content management.
+
 ## 2026-12-07 · Phase 14
 
 - Added an explicit production reference-catalog import that inserts missing shared exercises in one transaction and preserves existing records.

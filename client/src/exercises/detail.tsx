@@ -1,9 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import type { ExerciseDto } from "@repmetrics/shared";
+import { inferExerciseLibrary } from "@repmetrics/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Archive, ArrowLeft, Pencil } from "lucide-react";
+import { AlertTriangle, Archive, ArrowLeft, CheckCircle2, Pencil, Wind } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getAuthErrorMessage } from "../auth/api.ts";
+import { AddToWorkoutButton, FavoriteButton } from "../learning/actions.tsx";
+import { ExerciseMediaGallery } from "../learning/media.tsx";
+import { ExerciseVideoPlayer } from "../learning/video.tsx";
 import { planningKeys } from "../planning/keys.ts";
 import { Button } from "../ui/button.tsx";
 import { Card, CardTitle } from "../ui/card.tsx";
@@ -14,8 +18,12 @@ import {
   categoryLabels,
   difficultyLabels,
   equipmentLabels,
+  flexibilityLabels,
+  libraryLabels,
   measurementLabels,
+  movementPatternLabels,
   muscleLabels,
+  trainingTypeLabels,
 } from "./labels.ts";
 import { useExercise, useExerciseAccount } from "./scope.tsx";
 
@@ -103,7 +111,9 @@ export function ExerciseDetail() {
     );
 
   const entry = query.data;
-  const details = [
+  const library = inferExerciseLibrary(entry);
+  const details: [string, string][] = [
+    ["Library", libraryLabels[library]],
     ["Primary muscle", muscleLabels[entry.primaryMuscle]],
     [
       "Secondary muscles",
@@ -114,6 +124,13 @@ export function ExerciseDetail() {
     ["Difficulty", difficultyLabels[entry.difficulty]],
     ["Measurement", measurementLabels[entry.measurementType]],
   ];
+  if (entry.trainingType) details.push(["Training type", trainingTypeLabels[entry.trainingType]]);
+  if (entry.movementPattern)
+    details.push(["Movement pattern", movementPatternLabels[entry.movementPattern]]);
+  if (entry.flexibilityLevel)
+    details.push(["Flexibility demand", flexibilityLabels[entry.flexibilityLevel]]);
+  if (entry.holdSecondsDefault)
+    details.push(["Suggested hold", `${entry.holdSecondsDefault} seconds`]);
 
   return (
     <div className="space-y-5">
@@ -127,24 +144,53 @@ export function ExerciseDetail() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="mb-1 text-sm text-muted">
+              {libraryLabels[library]} <span aria-hidden="true">·</span>{" "}
               {entry.isCustom ? "Custom exercise" : "Catalog exercise"}
             </p>
             <h1 className="text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">
               {entry.name}
             </h1>
+            {entry.sanskritName && (
+              <p className="mt-1 text-base font-medium text-accent italic">{entry.sanskritName}</p>
+            )}
+            {entry.description && (
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+                {entry.description}
+              </p>
+            )}
           </div>
-          {entry.isCustom && (
-            <div className="flex flex-wrap gap-2">
-              <Button asChild>
-                <Link to="edit">
-                  <Pencil aria-hidden="true" /> Edit
-                </Link>
-              </Button>
-              <ArchiveExercise entry={entry} />
-            </div>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <AddToWorkoutButton entry={entry} />
+            <FavoriteButton exerciseId={entry.id} exerciseName={entry.name} />
+            {entry.isCustom && (
+              <>
+                <Button asChild variant="secondary">
+                  <Link to="edit">
+                    <Pencil aria-hidden="true" /> Edit
+                  </Link>
+                </Button>
+                <ArchiveExercise entry={entry} />
+              </>
+            )}
+          </div>
         </div>
       </header>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card aria-labelledby="exercise-visuals">
+          <CardTitle id="exercise-visuals" className="mb-3">
+            Visual demonstration
+          </CardTitle>
+          <ExerciseMediaGallery entry={entry} />
+        </Card>
+        <Card aria-labelledby="exercise-video">
+          <CardTitle id="exercise-video" className="mb-3">
+            Video guide
+          </CardTitle>
+          <ExerciseVideoPlayer videos={entry.videos} exerciseName={entry.name} />
+        </Card>
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
         <Card aria-labelledby="exercise-instructions">
           <CardTitle id="exercise-instructions">How to perform this exercise</CardTitle>
@@ -155,6 +201,14 @@ export function ExerciseDetail() {
               </li>
             ))}
           </ol>
+          {entry.breathing && (
+            <div className="mt-5 rounded-lg border border-border bg-surface p-3.5">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-accent uppercase">
+                <Wind className="size-3.5" aria-hidden="true" /> Breathing technique
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink">{entry.breathing}</p>
+            </div>
+          )}
         </Card>
         <Card aria-labelledby="exercise-details">
           <CardTitle id="exercise-details">Exercise details</CardTitle>
@@ -171,6 +225,108 @@ export function ExerciseDetail() {
           </Table>
         </Card>
       </div>
+
+      {(entry.benefits?.length || entry.alignment?.length) && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {entry.benefits?.length ? (
+            <Card aria-labelledby="exercise-benefits">
+              <CardTitle id="exercise-benefits">Key benefits</CardTitle>
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-ink">
+                {entry.benefits.map((benefit, index) => (
+                  <li className="flex items-start gap-2" key={`${index}-${benefit}`}>
+                    <CheckCircle2
+                      className="mt-0.5 size-4 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+          {entry.alignment?.length ? (
+            <Card aria-labelledby="exercise-alignment">
+              <CardTitle id="exercise-alignment">Body alignment cues</CardTitle>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink marker:text-accent">
+                {entry.alignment.map((cue, index) => (
+                  <li key={`${index}-${cue}`}>{cue}</li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </div>
+      )}
+
+      {(entry.commonMistakes?.length || entry.safetyNotes?.length) && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {entry.commonMistakes?.length ? (
+            <Card aria-labelledby="exercise-mistakes">
+              <CardTitle id="exercise-mistakes">Common mistakes & fixes</CardTitle>
+              <dl className="mt-3 space-y-3 text-sm">
+                {entry.commonMistakes.map((mistake, index) => (
+                  <div
+                    key={`${index}-${mistake.title}`}
+                    className="rounded-lg border border-border bg-surface p-3"
+                  >
+                    <dt className="font-semibold text-error">{mistake.title}</dt>
+                    <dd className="mt-1 leading-relaxed text-muted">{mistake.correction}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          ) : null}
+          {entry.safetyNotes?.length ? (
+            <Card aria-labelledby="exercise-safety">
+              <CardTitle id="exercise-safety" className="inline-flex items-center gap-2">
+                <AlertTriangle className="size-4 text-accent" aria-hidden="true" /> Safety
+                precautions
+              </CardTitle>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink marker:text-accent">
+                {entry.safetyNotes.map((note, index) => (
+                  <li key={`${index}-${note}`}>{note}</li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </div>
+      )}
+
+      {(entry.modifications?.length ||
+        entry.progressions?.length ||
+        entry.counterposes?.length) && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {entry.modifications?.length ? (
+            <Card aria-labelledby="exercise-modifications">
+              <CardTitle id="exercise-modifications">Easier modifications</CardTitle>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted">
+                {entry.modifications.map((item, index) => (
+                  <li key={`${index}-${item}`}>{item}</li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+          {entry.progressions?.length ? (
+            <Card aria-labelledby="exercise-progressions">
+              <CardTitle id="exercise-progressions">Progressions</CardTitle>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted">
+                {entry.progressions.map((item, index) => (
+                  <li key={`${index}-${item}`}>{item}</li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+          {entry.counterposes?.length ? (
+            <Card aria-labelledby="exercise-counterposes">
+              <CardTitle id="exercise-counterposes">Counterposes</CardTitle>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted">
+                {entry.counterposes.map((item, index) => (
+                  <li key={`${index}-${item}`}>{item}</li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

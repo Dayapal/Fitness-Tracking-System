@@ -376,6 +376,134 @@ paths:
           $ref: "#/components/responses/AuthDenied"
         default:
           $ref: "#/components/responses/AuthError"
+  /yoga/poses:
+    get:
+      operationId: listYogaPoses
+      summary: List yoga poses and pranayama breathing guides
+      security:
+        - AccessToken: []
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: difficulty, in: query, schema: { enum: [beginner, intermediate, advanced] } }
+        - { name: trainingType, in: query, schema: { type: string } }
+        - { name: movementPattern, in: query, schema: { type: string } }
+        - {
+            name: sort,
+            in: query,
+            schema: { enum: [name, difficulty, muscle, newest], default: name },
+          }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 1024 } }
+      responses:
+        "200":
+          description: Paginated yoga pose list.
+  /yoga/routines:
+    get:
+      operationId: listYogaRoutines
+      summary: List ready-to-follow yoga routines
+      security:
+        - AccessToken: []
+      parameters:
+        - {
+            name: category,
+            in: query,
+            schema:
+              {
+                enum:
+                  [
+                    morning,
+                    beginner,
+                    full_body,
+                    flexibility,
+                    flow,
+                    relaxation,
+                    mobility,
+                    sun_salutation,
+                  ],
+              },
+          }
+        - { name: difficulty, in: query, schema: { enum: [beginner, intermediate, advanced] } }
+      responses:
+        "200":
+          description: List of yoga routines with resolved pose IDs when seeded.
+  /yoga/routines/{routineKey}:
+    get:
+      operationId: getYogaRoutine
+      summary: Get a yoga routine sequence with transitions and pose links
+      security:
+        - AccessToken: []
+      parameters:
+        - name: routineKey
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+      responses:
+        "200":
+          description: Yoga routine detail.
+        "404":
+          description: Routine not found.
+  /favorites:
+    get:
+      operationId: listFavorites
+      summary: List saved exercises for the signed-in account
+      security:
+        - AccessToken: []
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 1024 } }
+      responses:
+        "200":
+          description: Paginated saved exercise list.
+    post:
+      operationId: addFavorite
+      summary: Save an exercise for the signed-in account (idempotent)
+      security:
+        - AccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exerciseId]
+              properties:
+                exerciseId: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "201":
+          description: Exercise saved.
+        "404":
+          description: Exercise not found or unavailable.
+  /favorites/ids:
+    get:
+      operationId: listFavoriteIds
+      summary: List saved exercise IDs for the signed-in account
+      security:
+        - AccessToken: []
+      responses:
+        "200":
+          description: Array of saved exercise IDs.
+  /favorites/{exerciseId}:
+    delete:
+      operationId: removeFavorite
+      summary: Remove a saved exercise for the signed-in account
+      security:
+        - AccessToken: []
+      parameters:
+        - name: exerciseId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "204":
+          description: Removed from saved exercises.
   /exercises:
     get:
       operationId: listExercises
@@ -399,6 +527,55 @@ paths:
             schema: { enum: [weighted, bodyweight, assisted, timed] },
           }
         - { name: scope, in: query, schema: { enum: [all, catalog, custom], default: all } }
+        - { name: library, in: query, schema: { enum: [bodyweight, gym, yoga] } }
+        - {
+            name: trainingType,
+            in: query,
+            schema:
+              {
+                enum:
+                  [
+                    strength,
+                    hypertrophy,
+                    endurance,
+                    mobility,
+                    flexibility,
+                    cardio,
+                    mindfulness,
+                    breathing,
+                  ],
+              },
+          }
+        - {
+            name: movementPattern,
+            in: query,
+            schema:
+              {
+                enum:
+                  [
+                    push,
+                    pull,
+                    hinge,
+                    squat,
+                    lunge,
+                    carry,
+                    core,
+                    rotation,
+                    locomotion,
+                    balance,
+                    backbend,
+                    forward_bend,
+                    inversion,
+                    breathwork,
+                    stretch,
+                  ],
+              },
+          }
+        - {
+            name: sort,
+            in: query,
+            schema: { enum: [name, difficulty, muscle, newest], default: name },
+          }
         - {
             name: limit,
             in: query,
@@ -2069,6 +2246,10 @@ components:
           parallel_bars,
           box,
           ez_bar,
+          smith_machine,
+          medicine_ball,
+          suspension_trainer,
+          exercise_ball,
         ]
     ExerciseFields:
       type: object

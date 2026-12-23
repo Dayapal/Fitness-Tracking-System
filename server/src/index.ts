@@ -12,11 +12,15 @@ import { isDatabaseReady, openDatabase } from "./database.ts";
 import { readEnvironment } from "./env.ts";
 import { createExerciseService } from "./exercises/service.ts";
 import type { ExerciseService } from "./exercises/service.ts";
+import { createFavoriteService } from "./learning/favorites.ts";
+import type { FavoriteService } from "./learning/favorites.ts";
 import { logger } from "./logger.ts";
 import { createPlanningService } from "./planning/service.ts";
 import type { PlanningService } from "./planning/service.ts";
 import { createWorkoutService } from "./workouts/service.ts";
 import type { WorkoutService } from "./workouts/service.ts";
+import { createYogaService } from "./yoga/service.ts";
+import type { YogaService } from "./yoga/service.ts";
 
 async function main() {
   let environment: ReturnType<typeof readEnvironment>;
@@ -56,6 +60,8 @@ async function main() {
   database?.on("error", () => logger.error({ event: "database_connection_error" }));
   let authentication: AuthRouteOptions | undefined;
   let exercises: ExerciseService | undefined;
+  let favorites: FavoriteService | undefined;
+  let yoga: YogaService | undefined;
   let workouts: WorkoutService | undefined;
   if (database && environment.APP_ORIGIN && environment.AUTH_JWT_SECRET) {
     try {
@@ -94,6 +100,17 @@ async function main() {
   }
   if (database && exercises) {
     try {
+      favorites = await createFavoriteService(database);
+      yoga = await createYogaService(database);
+    } catch {
+      logger.error({ event: "favorites_initialization_failed" });
+      await database.close();
+      process.exitCode = 1;
+      return;
+    }
+  }
+  if (database && exercises) {
+    try {
       workouts = await createWorkoutService(database);
     } catch {
       logger.error({ event: "workout_initialization_failed" });
@@ -123,6 +140,8 @@ async function main() {
       ...(clientDirectory ? { clientDirectory } : {}),
       ...(authentication ? { authentication } : {}),
       ...(exercises ? { exercises } : {}),
+      ...(favorites ? { favorites } : {}),
+      ...(yoga ? { yoga } : {}),
       ...(workouts ? { workouts } : {}),
       ...(database && workouts ? { analytics: createAnalyticsService(database) } : {}),
       ...(planning ? { planning } : {}),

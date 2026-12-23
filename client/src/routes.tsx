@@ -87,6 +87,22 @@ const NewExercise = lazy(() =>
 const EditExercise = lazy(() =>
   import("./exercises/editor.tsx").then(({ EditExercise }) => ({ default: EditExercise })),
 );
+const ExploreHub = lazy(() =>
+  import("./learning/explore.tsx").then(({ ExploreHubPage }) => ({ default: ExploreHubPage })),
+);
+const SavedExercises = lazy(() =>
+  import("./learning/saved.tsx").then(({ SavedExercisesPage }) => ({
+    default: SavedExercisesPage,
+  })),
+);
+const YogaLibrary = lazy(() =>
+  import("./yoga/library.tsx").then(({ YogaLibraryPage }) => ({ default: YogaLibraryPage })),
+);
+const YogaRoutineDetail = lazy(() =>
+  import("./yoga/routine-detail.tsx").then(({ YogaRoutineDetailPage }) => ({
+    default: YogaRoutineDetailPage,
+  })),
+);
 const WorkoutHistory = lazy(() =>
   import("./workouts/pages.tsx").then(({ WorkoutHistoryPage }) => ({
     default: WorkoutHistoryPage,
@@ -148,6 +164,14 @@ export function AppRoutes() {
                       <Route path=":goalId" element={<GoalEditorPage />} />
                     </Route>
                     <Route path="achievements" element={<AchievementsPage />} />
+                    <Route path="explore">
+                      <Route index element={<ExploreHub />} />
+                      <Route path="saved" element={<SavedExercises />} />
+                    </Route>
+                    <Route path="yoga">
+                      <Route index element={<YogaLibrary />} />
+                      <Route path="routines/:routineKey" element={<YogaRoutineDetail />} />
+                    </Route>
                     <Route path="exercises">
                       <Route index element={<ExerciseLibrary />} />
                       <Route path="new" element={<NewExercise />} />

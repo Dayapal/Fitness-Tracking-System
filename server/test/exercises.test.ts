@@ -29,7 +29,7 @@ it("ships a unique, valid development catalog covering every supported group and
     key: catalogKey,
     ...exerciseInputSchema.parse(input),
   }));
-  expect(entries).toHaveLength(59);
+  expect(entries.length).toBeGreaterThanOrEqual(120);
   expect(new Set(entries.map((entry) => entry.key)).size).toBe(entries.length);
   expect(new Set(entries.map((entry) => normalizeExerciseName(entry.name))).size).toBe(
     entries.length,
@@ -41,6 +41,16 @@ it("ships a unique, valid development catalog covering every supported group and
   expect(new Set(entries.map((entry) => entry.measurementType))).toEqual(
     new Set(exerciseMeasurements),
   );
+  for (const entry of entries) {
+    expect(entry.library).toBeDefined();
+    expect(entry.description).toBeDefined();
+    expect(entry.breathing).toBeDefined();
+    expect(entry.benefits?.length).toBeGreaterThan(0);
+    expect(entry.commonMistakes?.length).toBeGreaterThan(0);
+    expect(entry.safetyNotes?.length).toBeGreaterThan(0);
+    expect(entry.modifications?.length).toBeGreaterThan(0);
+    expect(entry.progressions?.length).toBeGreaterThan(0);
+  }
   expect(entries.find((entry) => entry.name === "Barbell Romanian Deadlift")).toMatchObject({
     primaryMuscle: "hamstrings",
     equipment: ["barbell"],
@@ -84,7 +94,10 @@ describe.skipIf(!uri)("exercise library with real MongoDB", () => {
     if (!database) throw new Error("Missing integration database.");
     const auth = await createAuthService(database, randomBytes(32));
     const exercises = await createExerciseService(database);
-    expect(await importExerciseCatalog(database)).toEqual({ total: 59, inserted: 59 });
+    expect(await importExerciseCatalog(database)).toEqual({
+      total: exerciseCatalog.length,
+      inserted: exerciseCatalog.length,
+    });
     api = request(
       createApp({
         checkReadiness: async () => true,
@@ -185,17 +198,20 @@ describe.skipIf(!uri)("exercise library with real MongoDB", () => {
 
     const seen = [...firstPage.data];
     let next: string | null = cursor;
-    for (let page = 0; page < 6 && next; page++) {
+    for (let page = 0; page < 20 && next; page++) {
       const response = exerciseListResponseSchema.parse((await getPage(next).expect(200)).body);
       seen.push(...response.data);
       next = response.meta.nextCursor;
     }
     expect(next).toBeNull();
-    expect(seen).toHaveLength(59);
-    expect(new Set(seen.map((entry) => entry.id)).size).toBe(59);
+    expect(seen).toHaveLength(exerciseCatalog.length);
+    expect(new Set(seen.map((entry) => entry.id)).size).toBe(exerciseCatalog.length);
     const names = seen.map((entry) => normalizeExerciseName(entry.name));
     expect(names).toEqual([...names].sort());
-    expect(await importExerciseCatalog(database)).toEqual({ total: 59, inserted: 0 });
+    expect(await importExerciseCatalog(database)).toEqual({
+      total: exerciseCatalog.length,
+      inserted: 0,
+    });
     expect(
       exerciseListResponseSchema
         .parse((await getPage().expect(200)).body)
@@ -256,7 +272,10 @@ describe.skipIf(!uri)("exercise library with real MongoDB", () => {
     const read = () => collection.find({}).sort({ _id: 1 }).toArray();
     const before = await read();
     expect(before.some(({ ownerId }) => ownerId != null)).toBe(true);
-    expect(await importExerciseCatalog(database, "reference")).toEqual({ total: 59, inserted: 0 });
+    expect(await importExerciseCatalog(database, "reference")).toEqual({
+      total: exerciseCatalog.length,
+      inserted: 0,
+    });
     expect(await read()).toEqual(before);
   });
 

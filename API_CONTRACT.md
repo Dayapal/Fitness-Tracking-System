@@ -40,7 +40,14 @@ Normalize email by trimming and lowercasing. Preserve password characters as ent
 
 | Method and path | Request and behavior | Success |
 | --- | --- | --- |
-| `GET /exercises` | Signed-in catalog plus owned active entries. `q`, `muscle`, `equipment`, `category`, `difficulty`, `measurementType`, `scope`, `limit`, and `cursor`. Sort by normalized name, then ID. | `200` list |
+| `GET /exercises` | Signed-in catalog plus owned active entries. `q` (literal name or Sanskrit name), `muscle`, `equipment`, `category`, `difficulty`, `measurementType`, `scope`, `library` (`bodyweight`\|`gym`\|`yoga`), `trainingType`, `movementPattern`, `sort` (`name`\|`difficulty`\|`muscle`\|`newest`), `limit`, and `cursor`. Default sort is normalized name, then ID. | `200` list |
+| `GET /favorites/ids` | Owner's saved exercise IDs for fast card toggle state (up to 500). | `200` `{ data: string[] }` |
+| `GET /favorites` | Owner's paginated saved exercises (skips archived/unavailable items). | `200` list |
+| `POST /favorites` | `{ exerciseId }`. Verify exercise exists and is visible to owner; idempotent upsert. | `201` `{ data: { exerciseId } }` |
+| `DELETE /favorites/:exerciseId` | Remove saved exercise for owner. Safe to retry. | `204` |
+| `GET /yoga/poses` | Authenticated yoga poses & pranayama list (`library=yoga`). Supports `q` (English or Sanskrit), `difficulty`, `trainingType`, `movementPattern`, `sort`, `limit`, `cursor`. | `200` list |
+| `GET /yoga/routines` | Authenticated list of curated yoga routines with optional `category` and `difficulty` filters and resolved pose `exerciseId` links. | `200` array in `data` |
+| `GET /yoga/routines/:routineKey` | Routine sequence detail with durations, sides, breath cues, transitions, precautions, and pose guide links. | `200` routine DTO |
 | `POST /exercises` | Create a private custom entry. Return a `Location` header for the new resource. | `201` exercise DTO |
 | `GET /exercises/:exerciseId` | Read visible active entry. Workout detail history uses its snapshots. | `200` exercise DTO |
 | `PATCH /exercises/:exerciseId` | Edit an owned custom entry using a nonempty partial body. Validate muscles against the resulting entry. An exercise used in a saved workout returns `409 EXERCISE_MEASUREMENT_LOCKED` for measurement changes. | `200` exercise DTO |

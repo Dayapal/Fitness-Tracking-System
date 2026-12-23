@@ -11,11 +11,15 @@ import { createExerciseRoutes } from "./exercises/routes.ts";
 import type { ExerciseService } from "./exercises/service.ts";
 import { ApiError, sendError } from "./http-error.ts";
 import { browserHeaders, checkApiOrigin } from "./http-policy.ts";
+import { createFavoriteRoutes } from "./learning/favorites.ts";
+import type { FavoriteService } from "./learning/favorites.ts";
 import type { Logger } from "./logger.ts";
 import { createPlanningRoutes } from "./planning/routes.ts";
 import type { PlanningService } from "./planning/service.ts";
 import { createWorkoutRoutes } from "./workouts/routes.ts";
 import type { WorkoutService } from "./workouts/service.ts";
+import { createYogaRoutes } from "./yoga/service.ts";
+import type { YogaService } from "./yoga/service.ts";
 
 interface AppOptions {
   checkReadiness: () => Promise<boolean>;
@@ -23,6 +27,8 @@ interface AppOptions {
   clientDirectory?: string;
   authentication?: AuthRouteOptions;
   exercises?: ExerciseService;
+  favorites?: FavoriteService;
+  yoga?: YogaService;
   workouts?: WorkoutService;
   analytics?: AnalyticsService;
   planning?: PlanningService;
@@ -73,6 +79,8 @@ export function createApp({
   clientDirectory,
   authentication,
   exercises,
+  favorites,
+  yoga,
   workouts,
   analytics,
   planning,
@@ -130,6 +138,8 @@ export function createApp({
   });
   api.use(createAuthRoutes(authentication));
   api.use(createExerciseRoutes(exercises, authentication?.service));
+  api.use(createFavoriteRoutes(favorites, authentication?.service));
+  api.use(createYogaRoutes(yoga, exercises, authentication?.service));
   api.use(createWorkoutRoutes(workouts, authentication?.service));
   api.use(createAnalyticsRoutes(analytics, authentication?.service));
   api.use(createPlanningRoutes(planning, authentication?.service));

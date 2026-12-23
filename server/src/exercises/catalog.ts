@@ -1,7 +1,11 @@
 import type { ExerciseInput } from "@repmetrics/shared";
+import { bodyweightCatalogAdditions } from "./catalog-bodyweight.ts";
+import { getExerciseEnrichment } from "./catalog-enrichment.ts";
+import { gymCatalogAdditions } from "./catalog-gym.ts";
+import { yogaCatalogEntries } from "./catalog-yoga.ts";
 
 // Original setup and movement cues for the shared reference catalog.
-export const exerciseCatalog = [
+const coreExerciseCatalog = [
   {
     catalogKey: "barbell-bench-press",
     name: "Barbell Bench Press",
@@ -829,3 +833,13 @@ export const exerciseCatalog = [
     ],
   },
 ] satisfies (ExerciseInput & { catalogKey: string })[];
+
+export const exerciseCatalog: (ExerciseInput & { catalogKey: string })[] = [
+  ...coreExerciseCatalog.map((entry) => ({
+    ...entry,
+    ...(getExerciseEnrichment(entry.catalogKey) ?? {}),
+  })),
+  ...bodyweightCatalogAdditions,
+  ...gymCatalogAdditions,
+  ...yogaCatalogEntries,
+];

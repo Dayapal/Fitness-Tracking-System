@@ -19,10 +19,17 @@ import type { ExerciseRecord } from "./model.ts";
 const cursorSchema = z.strictObject({
   v: z.literal(1),
   name: z.string().min(1),
+  sortValue: z.string().optional(),
   id: objectIdSchema,
   scope: z.string().regex(/^[a-f0-9]{64}$/),
 });
 type ExerciseFilter = QueryFilter<ExerciseRecord>;
+
+const difficultyRank: Record<ExerciseRecord["difficulty"], number> = {
+  beginner: 0,
+  intermediate: 1,
+  advanced: 2,
+};
 
 function readCursor(cursor: string, scope: string) {
   const invalid = () =>
@@ -40,7 +47,7 @@ function readCursor(cursor: string, scope: string) {
 }
 
 function fields(record: ExerciseRecord): ExerciseInput {
-  return {
+  const base: ExerciseInput = {
     name: record.name,
     primaryMuscle: record.primaryMuscle,
     secondaryMuscles: record.secondaryMuscles,
@@ -50,6 +57,53 @@ function fields(record: ExerciseRecord): ExerciseInput {
     instructions: record.instructions,
     measurementType: record.measurementType,
   };
+  if (record.slug != null) base.slug = record.slug;
+  if (record.library != null) base.library = record.library;
+  if (record.trainingType != null) base.trainingType = record.trainingType;
+  if (record.movementPattern != null) base.movementPattern = record.movementPattern;
+  if (record.sanskritName != null) base.sanskritName = record.sanskritName;
+  if (record.description != null) base.description = record.description;
+  if (record.benefits?.length) base.benefits = [...record.benefits];
+  if (record.breathing != null) base.breathing = record.breathing;
+  if (record.alignment?.length) base.alignment = [...record.alignment];
+  if (record.commonMistakes?.length)
+    base.commonMistakes = record.commonMistakes.map(({ title, correction }) => ({
+      title,
+      correction,
+    }));
+  if (record.safetyNotes?.length) base.safetyNotes = [...record.safetyNotes];
+  if (record.modifications?.length) base.modifications = [...record.modifications];
+  if (record.progressions?.length) base.progressions = [...record.progressions];
+  if (record.counterposes?.length) base.counterposes = [...record.counterposes];
+  if (record.flexibilityLevel != null) base.flexibilityLevel = record.flexibilityLevel;
+  if (record.holdSecondsDefault != null) base.holdSecondsDefault = record.holdSecondsDefault;
+  if (record.media?.length)
+    base.media = record.media.map(
+      ({ type, stage, url, alt, sourceUrl, attribution, license, verified }) => ({
+        type,
+        stage,
+        url,
+        alt,
+        sourceUrl,
+        attribution,
+        license,
+        verified,
+      }),
+    );
+  if (record.videos?.length)
+    base.videos = record.videos.map(
+      ({ title, channelName, provider, videoId, sourceUrl, durationSeconds, verified }) => ({
+        title,
+        channelName,
+        provider,
+        videoId,
+        sourceUrl,
+        ...(durationSeconds != null ? { durationSeconds } : {}),
+        verified,
+      }),
+    );
+  if (record.isPublished === false) base.isPublished = false;
+  return base;
 }
 
 export function serializeExercise(record: ExerciseRecord): ExerciseDto {
@@ -89,6 +143,10 @@ export async function createExerciseService(connection: Connection) {
       difficulty,
       measurementType,
       scope = "all",
+      library,
+      trainingType,
+      movementPattern,
+      sort = "name",
       cursor,
       limit,
     } = query;
@@ -106,6 +164,10 @@ export async function createExerciseService(connection: Connection) {
           difficulty,
           measurementType,
           scope,
+          ...(library ? { library } : {}),
+          ...(trainingType ? { trainingType } : {}),
+          ...(movementPattern ? { movementPattern } : {}),
+          ...(sort !== "name" ? { sort } : {}),
         }),
       )
       .digest("hex");
@@ -113,38 +175,124 @@ export async function createExerciseService(connection: Connection) {
       {
         ownerId: { $in: owners },
         archivedAt: null,
+        isPublished: { $ne: false },
         ...(equipment ? { equipment } : {}),
         ...(category ? { category } : {}),
         ...(difficulty ? { difficulty } : {}),
         ...(measurementType ? { measurementType } : {}),
+        ...(trainingType ? { trainingType } : {}),
+        ...(movementPattern ? { movementPattern } : {}),
       },
     ];
-    if (name)
-      filters.push({ normalizedName: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
-    if (muscle) filters.push({ $or: [{ primaryMuscle: muscle }, { secondaryMuscles: muscle }] });
-    if (cursor !== undefined) {
-      const after = readCursor(cursor, fingerprint);
+    if (library === "yoga") {
+      filters.push({ library: "yoga" });
+    } else if (library === "bodyweight") {
       filters.push({
         $or: [
-          { normalizedName: { $gt: after.name } },
-          { normalizedName: after.name, _id: { $gt: new Types.ObjectId(after.id) } },
+          { library: "bodyweight" },
+          { library: null, equipment: { $size: 1, $all: ["none"] } },
+        ],
+      });
+    } else if (library === "gym") {
+      filters.push({
+        $or: [
+          { library: "gym" },
+          {
+            library: null,
+            $nor: [{ equipment: { $size: 1, $all: ["none"] } }],
+          },
         ],
       });
     }
+    if (name) {
+      const pattern = new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      filters.push({
+        $or: [{ normalizedName: pattern }, { sanskritName: new RegExp(pattern.source, "i") }],
+      });
+    }
+    if (muscle) filters.push({ $or: [{ primaryMuscle: muscle }, { secondaryMuscles: muscle }] });
 
-    const records = await Exercise.find({ $and: filters })
-      .sort({ normalizedName: 1, _id: 1 })
-      .limit(limit + 1)
-      .maxTimeMS(3000)
-      .lean();
-    const page = records.slice(0, limit);
+    if (sort === "name") {
+      if (cursor !== undefined) {
+        const after = readCursor(cursor, fingerprint);
+        filters.push({
+          $or: [
+            { normalizedName: { $gt: after.name } },
+            { normalizedName: after.name, _id: { $gt: new Types.ObjectId(after.id) } },
+          ],
+        });
+      }
+      const records = await Exercise.find({ $and: filters })
+        .sort({ normalizedName: 1, _id: 1 })
+        .limit(limit + 1)
+        .maxTimeMS(3000)
+        .lean();
+      const page = records.slice(0, limit);
+      const last = page.at(-1);
+      const nextCursor =
+        records.length > limit && last
+          ? Buffer.from(
+              JSON.stringify({
+                v: 1,
+                name: last.normalizedName,
+                id: last._id.toHexString(),
+                scope: fingerprint,
+              }),
+            ).toString("base64url")
+          : null;
+      return {
+        data: page.map(serializeExercise),
+        meta: { limit, nextCursor, hasMore: nextCursor !== null },
+      };
+    }
+
+    const allRecords = await Exercise.find({ $and: filters }).maxTimeMS(3000).lean();
+    const keyOf = (item: ExerciseRecord) =>
+      sort === "difficulty"
+        ? String(difficultyRank[item.difficulty])
+        : sort === "muscle"
+          ? item.primaryMuscle
+          : String(-(item.createdAt?.getTime() ?? 0)).padStart(16, "0");
+    allRecords.sort((a, b) => {
+      if (sort === "difficulty") {
+        const diff = difficultyRank[a.difficulty] - difficultyRank[b.difficulty];
+        if (diff !== 0) return diff;
+      } else if (sort === "muscle") {
+        const diff = a.primaryMuscle.localeCompare(b.primaryMuscle);
+        if (diff !== 0) return diff;
+      } else {
+        const diff = (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0);
+        if (diff !== 0) return diff;
+      }
+      const byName = a.normalizedName.localeCompare(b.normalizedName);
+      if (byName !== 0) return byName;
+      return a._id.toHexString().localeCompare(b._id.toHexString());
+    });
+
+    let startIndex = 0;
+    if (cursor !== undefined) {
+      const after = readCursor(cursor, fingerprint);
+      const index = allRecords.findIndex(
+        (item) =>
+          keyOf(item) === after.sortValue &&
+          item.normalizedName === after.name &&
+          item._id.toHexString() === after.id,
+      );
+      if (index === -1)
+        throw new ApiError(400, "INVALID_CURSOR", "Start a new search to use these filters.");
+      startIndex = index + 1;
+    }
+
+    const page = allRecords.slice(startIndex, startIndex + limit);
+    const hasMore = allRecords.length > startIndex + limit;
     const last = page.at(-1);
     const nextCursor =
-      records.length > limit && last
+      hasMore && last
         ? Buffer.from(
             JSON.stringify({
               v: 1,
               name: last.normalizedName,
+              sortValue: keyOf(last),
               id: last._id.toHexString(),
               scope: fingerprint,
             }),
@@ -152,7 +300,7 @@ export async function createExerciseService(connection: Connection) {
         : null;
     return {
       data: page.map(serializeExercise),
-      meta: { limit, nextCursor, hasMore: nextCursor !== null },
+      meta: { limit, nextCursor, hasMore },
     };
   }
 
