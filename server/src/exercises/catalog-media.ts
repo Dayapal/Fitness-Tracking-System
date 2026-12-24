@@ -2522,6 +2522,20 @@ export const verifiedCatalogMedia: Record<
     ],
   },
   "cable-face-pull": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/cable-face-pull-execution.webp",
+        thumbnailUrl: "/media/exercises/cable-face-pull-execution-thumb.webp",
+        alt: "Cable Face Pull execution position demonstration",
+        sourceUrl: "/media/exercises/cable-face-pull-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (generated)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
     videos: [
       {
         title: "Face Pulls | How To Perform Them Properly",
@@ -2534,6 +2548,20 @@ export const verifiedCatalogMedia: Record<
     ],
   },
   "dead-bug": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/dead-bug-execution.webp",
+        thumbnailUrl: "/media/exercises/dead-bug-execution-thumb.webp",
+        alt: "Dead Bug execution position demonstration",
+        sourceUrl: "/media/exercises/dead-bug-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (Puter / gpt-image-2.6-flare)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
     videos: [
       {
         title: "How to PROPERLY Do Deadbugs",
@@ -3075,6 +3103,198 @@ export const verifiedCatalogMedia: Record<
         sourceType: "open_license",
         attribution: "clafal",
         license: "CC BY-SA 4.0",
+        verified: true,
+      },
+    ],
+  },
+  "assisted-pull-up": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/assisted-pull-up-execution.webp",
+        thumbnailUrl: "/media/exercises/assisted-pull-up-execution-thumb.webp",
+        alt: "Assisted Pull-up execution position demonstration",
+        sourceUrl: "/media/exercises/assisted-pull-up-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (generated)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "dead-hang": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/dead-hang-execution.webp",
+        thumbnailUrl: "/media/exercises/dead-hang-execution-thumb.webp",
+        alt: "Dead Hang execution position demonstration",
+        sourceUrl: "/media/exercises/dead-hang-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (generated)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "reverse-dumbbell-wrist-curl": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/reverse-dumbbell-wrist-curl-execution.webp",
+        thumbnailUrl: "/media/exercises/reverse-dumbbell-wrist-curl-execution-thumb.webp",
+        alt: "Reverse Dumbbell Wrist Curl execution position demonstration",
+        sourceUrl: "/media/exercises/reverse-dumbbell-wrist-curl-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (generated)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "dumbbell-suitcase-hold": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/dumbbell-suitcase-hold-execution.webp",
+        thumbnailUrl: "/media/exercises/dumbbell-suitcase-hold-execution-thumb.webp",
+        alt: "Dumbbell Suitcase Hold execution position demonstration",
+        sourceUrl: "/media/exercises/dumbbell-suitcase-hold-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (generated)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "band-assisted-pull-up": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/band-assisted-pull-up-execution.webp",
+        thumbnailUrl: "/media/exercises/band-assisted-pull-up-execution-thumb.webp",
+        alt: "Band-assisted Pull-up execution position demonstration",
+        sourceUrl: "/media/exercises/band-assisted-pull-up-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (generated)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "medicine-ball-slam": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/medicine-ball-slam-execution.webp",
+        thumbnailUrl: "/media/exercises/medicine-ball-slam-execution-thumb.webp",
+        alt: "Medicine Ball Slam execution position demonstration",
+        sourceUrl: "/media/exercises/medicine-ball-slam-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (generated)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "diamond-push-up": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/diamond-push-up-execution.webp",
+        thumbnailUrl: "/media/exercises/diamond-push-up-execution-thumb.webp",
+        alt: "Diamond Push-up execution position demonstration",
+        sourceUrl: "/media/exercises/diamond-push-up-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (generated)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "single-leg-glute-bridge": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/single-leg-glute-bridge-execution.webp",
+        thumbnailUrl: "/media/exercises/single-leg-glute-bridge-execution-thumb.webp",
+        alt: "Single-leg Glute Bridge execution position demonstration",
+        sourceUrl: "/media/exercises/single-leg-glute-bridge-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (Puter / gpt-image-2.6-flare)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "single-leg-calf-raise": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/single-leg-calf-raise-execution.webp",
+        thumbnailUrl: "/media/exercises/single-leg-calf-raise-execution-thumb.webp",
+        alt: "Single-leg Calf Raise execution position demonstration",
+        sourceUrl: "/media/exercises/single-leg-calf-raise-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (Puter / gpt-image-2.6-flare)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "incline-push-up": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/incline-push-up-execution.webp",
+        thumbnailUrl: "/media/exercises/incline-push-up-execution-thumb.webp",
+        alt: "Incline Push-up execution position demonstration",
+        sourceUrl: "/media/exercises/incline-push-up-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (Puter / gpt-image-2.6-flare)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "archer-push-up": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/archer-push-up-execution.webp",
+        thumbnailUrl: "/media/exercises/archer-push-up-execution-thumb.webp",
+        alt: "Archer Push-up execution position demonstration",
+        sourceUrl: "/media/exercises/archer-push-up-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (Puter / gpt-image-2.6-flare)",
+        license: "RepMetrics original generated asset",
+        verified: true,
+      },
+    ],
+  },
+  "reverse-snow-angel": {
+    media: [
+      {
+        type: "image",
+        stage: "execution",
+        url: "/media/exercises/reverse-snow-angel-execution.webp",
+        thumbnailUrl: "/media/exercises/reverse-snow-angel-execution-thumb.webp",
+        alt: "Reverse Snow Angels execution position demonstration",
+        sourceUrl: "/media/exercises/reverse-snow-angel-execution.webp",
+        sourceType: "generated",
+        attribution: "RepMetrics (Puter / gpt-image-2.6-flare)",
+        license: "RepMetrics original generated asset",
         verified: true,
       },
     ],
