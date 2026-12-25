@@ -8,9 +8,7 @@ import { Button } from "../ui/button.tsx";
 import { Card, CardTitle } from "../ui/card.tsx";
 import { ErrorNotice, LoadingState } from "../ui/states.tsx";
 import { useWorkspaceAccount } from "../workspace/data.tsx";
-
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
-
 export function AdminContentPage() {
   const { ownerId, accessToken } = useWorkspaceAccount();
   const client = useQueryClient();
@@ -74,7 +72,6 @@ export function AdminContentPage() {
           entries.
         </p>
       </header>
-
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="p-4">
           <p className="text-xs text-muted">Published</p>
